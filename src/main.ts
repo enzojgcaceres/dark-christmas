@@ -4,6 +4,7 @@ import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
 import { LevelScene } from './scenes/LevelScene';
 import { UIScene } from './scenes/UIScene';
+import { GalleryScene } from './scenes/GalleryScene';
 import { unlockAudio } from './audio/sfx';
 
 const game = new Phaser.Game({
@@ -14,7 +15,7 @@ const game = new Phaser.Game({
   backgroundColor: '#2b1a5a',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { gamepad: true, activePointers: 4 },
-  scene: [BootScene, TitleScene, LevelScene, UIScene],
+  scene: [BootScene, TitleScene, LevelScene, UIScene, GalleryScene],
 });
 
 unlockAudio();

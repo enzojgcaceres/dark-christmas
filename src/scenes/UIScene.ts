@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W } from '../config';
 import { touchState } from '../input/controls';
-import { bigText } from './ui';
-import type { LevelScene } from './LevelScene';
+import { bigText, button } from './ui';
+import type { BannerKind, LevelScene } from './LevelScene';
+import { playSfx } from '../audio/sfx';
 
 type TouchAction = 'attack' | 'jump' | 'fly' | 'dash';
 
@@ -15,38 +16,108 @@ interface TouchButton {
   pointerId: number | null;
 }
 
-// Interfaz fija sobre el nivel: vidas, estrellas, medidor de vuelo y controles táctiles.
+// Interfaz fija sobre el nivel: corazones, vidas, estrellas, vuelo, jefe, carteles y controles táctiles.
 export class UIScene extends Phaser.Scene {
   touchEnabled = false;
   buttons: TouchButton[] = [];
+  bannerText = '';
+  victoryShown = false;
+  private hearts: Phaser.GameObjects.Image[] = [];
   private starsText!: Phaser.GameObjects.Text;
+  private livesText!: Phaser.GameObjects.Text;
   private flyBar!: Phaser.GameObjects.Graphics;
+  private bossBar!: Phaser.GameObjects.Graphics;
+  private bossName!: Phaser.GameObjects.Text;
   private stick = { pointerId: null as number | null, bx: 0, by: 0 };
   private stickBase!: Phaser.GameObjects.Arc;
   private stickKnob!: Phaser.GameObjects.Arc;
+  private offs: (() => void)[] = [];
 
   constructor() {
     super('UI');
   }
 
   create(): void {
-    for (let i = 0; i < 3; i++) this.add.image(46 + i * 48, 44, 'heart');
+    this.hearts = [];
+    this.buttons = [];
+    this.victoryShown = false;
+    this.bannerText = '';
+    const level = this.scene.get('Level') as LevelScene;
+    for (let i = 0; i < level.difficulty.hearts; i++) this.hearts.push(this.add.image(46 + i * 48, 44, 'heart'));
 
-    const starIcon = this.add.image(60, 104, 'star').setScale(1.3);
-    this.starsText = bigText(this, 130, 104, '0', 40, '#ffd23f');
-    this.registry.events.on('changedata-stars', (_p: unknown, v: number) => {
+    this.add.image(54, 104, 'akira-head').setScale(0.36);
+    this.livesText = bigText(this, 104, 106, `x${this.registry.get('lives')}`, 30);
+    const starIcon = this.add.image(170, 104, 'star').setScale(1.3);
+    this.starsText = bigText(this, 230, 106, String(this.registry.get('stars') ?? 0), 36, '#ffd23f');
+
+    const on = (event: string, fn: (...args: never[]) => void, emitter: Phaser.Events.EventEmitter) => {
+      emitter.on(event, fn);
+      this.offs.push(() => emitter.off(event, fn));
+    };
+    on('changedata-stars', (_p: unknown, v: number) => {
       this.starsText.setText(String(v));
-      this.tweens.add({ targets: [starIcon, this.starsText], scale: 1.5, duration: 90, yoyo: true });
+      this.tweens.add({ targets: [starIcon, this.starsText], scale: 1.4, duration: 90, yoyo: true });
+    }, this.registry.events);
+    on('changedata-lives', (_p: unknown, v: number) => this.livesText.setText(`x${v}`), this.registry.events);
+    on('banner', (text: string, kind: BannerKind, sub: string) => this.showBanner(text, kind, sub), this.game.events);
+    on('victory', (stars: number) => this.showVictory(stars), this.game.events);
+    this.events.once('shutdown', () => {
+      this.offs.forEach((f) => f());
+      this.offs = [];
+      Object.assign(touchState, { x: 0, y: 0, jump: false, attack: false, fly: false, dash: false });
     });
-    this.events.once('shutdown', () => this.registry.events.off('changedata-stars'));
 
-    bigText(this, GAME_W - 210, 40, 'VUELO', 26);
+    bigText(this, GAME_W - 205, 30, 'VUELO', 24);
     this.flyBar = this.add.graphics();
+    this.bossBar = this.add.graphics();
+    this.bossName = bigText(this, GAME_W / 2, 150, '', 28).setVisible(false);
 
     const params = new URLSearchParams(window.location.search);
     this.touchEnabled = this.sys.game.device.input.touch || params.has('touch');
     if (this.touchEnabled) this.createTouchControls();
   }
+
+  // ---------- Carteles ----------
+
+  private showBanner(text: string, kind: BannerKind, sub: string): void {
+    this.bannerText = text;
+    const size = kind === 'small' ? 46 : kind === 'boss' ? 78 : 64;
+    const color = kind === 'boss' ? '#ff4d6d' : '#ffd23f';
+    const y = kind === 'small' ? 230 : 300;
+    const t = bigText(this, GAME_W / 2, y, text, size, color).setScale(0).setDepth(100);
+    const parts: Phaser.GameObjects.GameObject[] = [t];
+    if (sub) parts.push(bigText(this, GAME_W / 2, y + 80, sub, 36).setDepth(100).setAlpha(0));
+    this.tweens.add({ targets: t, scale: 1, duration: 300, ease: 'Back.out' });
+    if (sub) this.tweens.add({ targets: parts[1], alpha: 1, duration: 300, delay: 300 });
+    const stay = kind === 'small' ? 1200 : 2000;
+    this.tweens.add({ targets: parts, alpha: 0, duration: 300, delay: stay, onComplete: () => parts.forEach((p) => p.destroy()) });
+  }
+
+  private showVictory(stars: number): void {
+    this.victoryShown = true;
+    const panel = this.add.graphics().setDepth(200);
+    panel.fillStyle(0x2b1a5a, 0.75);
+    panel.fillRoundedRect(240, 120, 800, 480, 40);
+    const title = bigText(this, GAME_W / 2, 210, '¡GANASTE EL NIVEL 1!', 64, '#ffd23f').setDepth(201);
+    this.tweens.add({ targets: title, scale: 1.08, duration: 500, yoyo: true, repeat: -1 });
+    this.add.image(GAME_W / 2 - 90, 330, 'star').setScale(2.4).setDepth(201);
+    bigText(this, GAME_W / 2 + 40, 334, `${stars}`, 72, '#ffd23f').setDepth(201);
+    bigText(this, GAME_W / 2, 410, '¡Salvaste la ciudad!', 36).setDepth(201);
+    const again = () => {
+      playSfx(this, 'click');
+      this.scene.stop('UI');
+      this.scene.get('Level').scene.restart();
+    };
+    const menu = () => {
+      playSfx(this, 'click');
+      this.scene.stop('Level');
+      this.scene.start('Title');
+    };
+    button(this, GAME_W / 2 - 190, 515, 340, 90, 'Otra vez', 0x66bb6a, again).setDepth(202).setName('btn-again');
+    button(this, GAME_W / 2 + 190, 515, 340, 90, 'Menú', 0xff8a3d, menu).setDepth(202).setName('btn-menu');
+  }
+
+  // ---------- Controles táctiles ----------
 
   private createTouchControls(): void {
     this.input.addPointer(3);
@@ -69,7 +140,6 @@ export class UIScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.onUp(p));
-    this.events.once('shutdown', () => Object.assign(touchState, { x: 0, y: 0, jump: false, attack: false, fly: false, dash: false }));
   }
 
   private buttonIcon(action: TouchAction, r: number, color: number): Phaser.GameObjects.Graphics {
@@ -83,7 +153,6 @@ export class UIScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 1);
     const s = r / 60;
     if (action === 'attack') {
-      // puño
       g.fillRoundedRect(-26 * s, -20 * s, 46 * s, 40 * s, 12 * s);
       g.fillRoundedRect(-36 * s, -8 * s, 16 * s, 26 * s, 6 * s);
       g.fillStyle(color, 1);
@@ -92,13 +161,11 @@ export class UIScene extends Phaser.Scene {
       g.fillTriangle(0, -30 * s, -26 * s, 4 * s, 26 * s, 4 * s);
       g.fillRect(-10 * s, 2 * s, 20 * s, 26 * s);
     } else if (action === 'fly') {
-      // alas
       g.fillEllipse(-16 * s, -4 * s, 34 * s, 18 * s);
       g.fillEllipse(16 * s, -4 * s, 34 * s, 18 * s);
       g.fillEllipse(-22 * s, 8 * s, 24 * s, 12 * s);
       g.fillEllipse(22 * s, 8 * s, 24 * s, 12 * s);
     } else {
-      // rayo
       g.fillPoints([
         new Phaser.Math.Vector2(6 * s, -32 * s), new Phaser.Math.Vector2(-18 * s, 4 * s), new Phaser.Math.Vector2(-2 * s, 4 * s),
         new Phaser.Math.Vector2(-8 * s, 32 * s), new Phaser.Math.Vector2(18 * s, -6 * s), new Phaser.Math.Vector2(2 * s, -6 * s),
@@ -113,6 +180,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private onDown(p: Phaser.Input.Pointer): void {
+    if (this.victoryShown) return;
     const b = this.buttonAt(p.x, p.y);
     if (b) {
       b.pointerId = p.id;
@@ -121,7 +189,6 @@ export class UIScene extends Phaser.Scene {
       return;
     }
     if (p.x < GAME_W * 0.5 && this.stick.pointerId === null) {
-      // El joystick aparece donde apoyás el dedo
       this.stick = { pointerId: p.id, bx: p.x, by: Phaser.Math.Clamp(p.y, 200, GAME_H - 60) };
       this.stickBase.setPosition(this.stick.bx, this.stick.by);
       this.stickKnob.setPosition(this.stick.bx, this.stick.by);
@@ -157,16 +224,39 @@ export class UIScene extends Phaser.Scene {
     }
   }
 
+  // ---------- Cada cuadro ----------
+
   update(): void {
     const level = this.scene.get('Level') as LevelScene;
-    const fuel = level.hero?.fuel ?? 1;
+    const hero = level.hero;
+    if (!hero) return;
+    this.hearts.forEach((h, i) => h.setTexture(i < hero.hearts ? 'heart' : 'heart-empty'));
+
+    // Medidor de vuelo con las dos alturas marcadas
     const g = this.flyBar;
     g.clear();
-    const x = GAME_W - 280;
-    const y = 64;
+    const x = GAME_W - 330;
+    const y = 52;
     g.fillStyle(0x2b1a5a, 0.6);
-    g.fillRoundedRect(x - 4, y - 4, 248, 32, 14);
-    g.fillStyle(fuel > 0.15 ? 0x3fa9f5 : 0xff4d6d, 1);
-    g.fillRoundedRect(x, y, Math.max(24, 240 * fuel), 24, 12);
+    g.fillRoundedRect(x - 4, y - 4, 258, 32, 14);
+    g.fillStyle(hero.fuel > 0.15 ? 0x3fa9f5 : 0xff4d6d, 1);
+    g.fillRoundedRect(x, y, Math.max(24, 250 * hero.fuel), 24, 12);
+    for (let i = 1; i <= 2; i++) {
+      g.fillStyle(hero.flyLevel >= i ? 0xffd23f : 0xffffff, hero.flyLevel >= i ? 1 : 0.35);
+      g.fillCircle(x + 276 + (i - 1) * 26, y + 12, 10);
+    }
+
+    // Barra del jefe
+    const boss = this.registry.get('boss') as { name: string; hp: number; max: number } | null;
+    this.bossBar.clear();
+    this.bossName.setVisible(!!boss);
+    if (boss) {
+      this.bossName.setText(boss.name);
+      const bx = GAME_W / 2 - 300;
+      this.bossBar.fillStyle(0x2b1a5a, 0.7);
+      this.bossBar.fillRoundedRect(bx - 6, 174, 612, 36, 16);
+      this.bossBar.fillStyle(0xff4d6d, 1);
+      this.bossBar.fillRoundedRect(bx, 180, Math.max(20, (600 * boss.hp) / boss.max), 24, 12);
+    }
   }
 }

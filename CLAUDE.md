@@ -18,6 +18,11 @@
   vista en las peleas.
 - **Mecánica:** pelea y plataformas. Poderes: golpe (fuerza), embestida (velocidad),
   volar (con medidor) y truco astuto (astucia).
+- **Vuelo en dos alturas:** el 1.er toque sube a altura 1 (se puede pegar), el 2.º a altura 2
+  (más alto: estrellas flotantes, cruzar pozos), el 3.º aterriza. Misma barra para las dos.
+- **Secuaces:** Monitos de Decimogorgon (Pegador y Bananero). Siempre avisan con "!" antes de
+  atacar; hay un tope de atacantes a la vez (Peques 1, Grandes 2).
+- **Jefe 1:** Cangrejón Chatarra (embiste de costado, queda mareado al chocar con el borde).
 - **Castigo:** perder una vida vuelve al último checkpoint; el jefe no recupera vida.
 - **Dificultad:** "Peques" (4-5 años) y "Grandes" (6-9 años).
 
@@ -28,7 +33,10 @@
 
 ## Arte y sonido
 - Gráficos y sonidos generados con código: sin archivos externos ni licencias.
-- Estilo tierno y colorido.
+- Estilo tierno y colorido: **muñequitos cabezones** (cabeza casi la mitad del cuerpo),
+  máscara grande y bien visible, cuerpos musculosos en V con contorno en brazos y torso.
+- Galería para revisar los dibujos: abrir el juego con `?galeria` (héroes) o `?galeria=1`
+  (monitos y jefes).
 - Preparados para reemplazarlos por dibujos propios (cada sprite/sonido detrás de una
   clave única, generado en un solo lugar).
 

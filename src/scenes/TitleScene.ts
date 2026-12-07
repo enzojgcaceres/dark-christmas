@@ -19,8 +19,10 @@ export class TitleScene extends Phaser.Scene {
     bigText(this, GAME_W / 2, 100, 'EL SUERO DE LOS TITANES', 72, '#ffd23f');
     bigText(this, GAME_W / 2, 170, '¡Ayudá a Akira a salvar la ciudad!', 34);
 
-    const akira = this.add.image(GAME_W / 2, 470, 'akira-fly').setScale(1.8);
-    this.tweens.add({ targets: akira, y: 440, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    this.add.image(GAME_W / 2 - 330, 420, 'luka-idle').setScale(0.8);
+    this.add.image(GAME_W / 2 + 330, 420, 'suri-idle').setScale(0.8).setFlipX(true);
+    const akira = this.add.image(GAME_W / 2, 400, 'akira-fly').setScale(1.15);
+    this.tweens.add({ targets: akira, y: 370, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
     bigText(this, GAME_W / 2, 560, '¿Quién juega?', 34);
     const start = (d: Difficulty) => {

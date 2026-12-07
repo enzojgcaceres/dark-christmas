@@ -3,7 +3,9 @@ import Phaser from 'phaser';
 // Sonidos hechos con código (Web Audio). Para reemplazarlos por archivos propios:
 // cargá un audio con la clave "sfx-<nombre>" (por ejemplo "sfx-punch") en BootScene
 // y se va a usar ese en lugar del sintetizado.
-export type SfxName = 'punch' | 'hit' | 'jump' | 'fly' | 'land' | 'dash' | 'star' | 'break' | 'click';
+export type SfxName =
+  | 'punch' | 'hit' | 'jump' | 'fly' | 'flyHigh' | 'land' | 'dash' | 'star' | 'break' | 'click'
+  | 'hurt' | 'loseLife' | 'enemyDown' | 'throw' | 'checkpoint' | 'fall' | 'alert' | 'bossRoar' | 'bossCrash' | 'win' | 'heart';
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -75,6 +77,18 @@ const SYNTH: Record<SfxName, () => void> = {
   star: () => { tone('triangle', 880, 880, 0.08, 0.15); tone('triangle', 1320, 1320, 0.12, 0.15, 0.07); },
   break: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.12, 0.15, i * 0.07)),
   click: () => tone('sine', 700, 900, 0.06, 0.12),
+  flyHigh: () => { tone('sine', 600, 1500, 0.35, 0.15); tone('triangle', 900, 2000, 0.35, 0.08, 0.05); },
+  hurt: () => { tone('square', 500, 200, 0.2, 0.12); },
+  loseLife: () => [523, 440, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.98, 0.18, 0.15, i * 0.14)),
+  enemyDown: () => { tone('square', 400, 900, 0.12, 0.1); tone('triangle', 1200, 1600, 0.1, 0.1, 0.1); },
+  throw: () => tone('triangle', 500, 300, 0.12, 0.08),
+  checkpoint: () => [659, 784, 988, 1319].forEach((f, i) => tone('square', f, f, 0.1, 0.08, i * 0.08)),
+  fall: () => tone('sine', 800, 120, 0.6, 0.15),
+  alert: () => { tone('square', 1100, 1100, 0.06, 0.06); tone('square', 1100, 1100, 0.06, 0.06, 0.1); },
+  bossRoar: () => { noise(0.8, 0.3, 300); tone('sawtooth', 110, 60, 0.8, 0.15); },
+  bossCrash: () => { noise(0.4, 0.35, 200); tone('square', 120, 40, 0.4, 0.15); },
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('square', f, f, 0.16, 0.1, i * 0.13)),
+  heart: () => [784, 988, 1175].forEach((f, i) => tone('sine', f, f, 0.12, 0.15, i * 0.08)),
 };
 
 export function playSfx(scene: Phaser.Scene, name: SfxName): void {

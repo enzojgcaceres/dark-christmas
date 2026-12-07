@@ -16,6 +16,6 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     generateTextures(this);
     this.registry.set('stars', 0);
-    this.scene.start('Title');
+    this.scene.start(new URLSearchParams(location.search).has('galeria') ? 'Gallery' : 'Title');
   }
 }
