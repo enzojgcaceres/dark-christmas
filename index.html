@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b1a5a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cpolygon points=%2250,5 61,38 96,38 68,59 79,93 50,72 21,93 32,59 4,38 39,38%22 fill=%22%23ffd23f%22/%3E%3C/svg%3E" />
+  <title>El suero de los Titanes</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #2b1a5a; overflow: hidden;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    #game { position: fixed; inset: 0; }
+    #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #2b1a5a; color: #fff;
+      font: bold 28px "Trebuchet MS", sans-serif; text-align: center;
+      flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+    body.portrait-touch #rotate { display: flex; }
+    #rotate .phone { width: 70px; height: 120px; border: 6px solid #ffd23f; border-radius: 14px;
+      animation: girar 2s ease-in-out infinite; }
+    @keyframes girar { 0%, 20% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="rotate"><div class="phone"></div><div>¡Girá el teléfono<br />para jugar!</div></div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
