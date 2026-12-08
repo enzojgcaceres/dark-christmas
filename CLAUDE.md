@@ -71,10 +71,13 @@
 1. ✅ Base: proyecto, pantalla, aviso de giro, controles (teclado, táctil, gamepad), vuelo.
 2. ✅ (reemplazada) Nivel 1 de ciudad con monitos y Cangrejón: se cambió por la versión navideña.
 2b. ✅ Nivel 1 navideño "El taller": duendes, nieve, máquina, gnomos, Papá Noel, Calabazón.
-3. Elección de duende (Akira, Luka, Suri, León) y multijugador local de 2 a 3 jugadores.
+3. ✅ Elección de duende (selector "¿Con quién jugás?"). Falta: multijugador local de 2 a 3.
 4. Niveles 2 a 4 con sus jefes.
 5. Presentación de Decimogorgon Beta 3 y pelea final con duendes de la máquina.
 6. Pulido, PWA instalable, ZIP para itch.io, README y despliegue en Vercel.
+
+## Publicación
+- Vercel: `vercel.json` (Vite, `npm run build` → `dist`). `npx vercel --prod` desde la raíz.
 
 ## Comandos
 - `npm run dev`: servidor local (`npm run dev -- --host` para probar desde el teléfono en la misma red).

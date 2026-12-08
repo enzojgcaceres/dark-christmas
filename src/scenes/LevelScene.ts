@@ -71,7 +71,8 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, GnomeWorld, B
 
     this.buildWorld();
 
-    this.hero = new Hero(this, this, 'akira', this.level.start.x, this.level.start.y);
+    const heroKey = (this.registry.get('hero') as string) ?? 'akira';
+    this.hero = new Hero(this, this, heroKey, this.level.start.x, this.level.start.y);
     this.heroes = [this.hero];
     this.controls = new Controls(this, 0, true);
     this.cameras.main.setBounds(0, 0, GAME_W, GAME_H);

@@ -75,9 +75,13 @@ async function waitFor(page, fn, timeout = 8000, arg) {
   }
 }
 
-async function startLevel(page, which) {
+async function startLevel(page, which, heroIdx = 0) {
   const btn = await toPage(page, which === 'peques' ? 640 - 220 : 640 + 220, 640);
   await page.mouse.click(btn.x, btn.y);
+  await page.waitForFunction(() => window.__game.scene.isActive('Select'), { timeout: 5000 });
+  await wait(300);
+  const card = await toPage(page, 170 + heroIdx * 313, 380);
+  await page.mouse.click(card.x, card.y);
   await page.waitForFunction(() => window.__game.scene.isActive('Level') && window.__game.scene.isActive('UI'), { timeout: 5000 });
   await wait(400);
 }
@@ -92,6 +96,47 @@ try {
   await wait(400);
   await page.screenshot({ path: `${SHOTS}/01-titulo.png` });
   check('Pantalla de título con los 4 superduendes', true);
+
+  // --- Selector de duende ---
+  {
+    const btn = await toPage(page, 640 + 220, 640);
+    await page.mouse.click(btn.x, btn.y);
+    const sel = await waitFor(page, () => window.__game.scene.isActive('Select'), 5000);
+    await wait(400);
+    await page.screenshot({ path: `${SHOTS}/01b-selector.png` });
+    const n = await page.evaluate(() => window.__game.scene.getScene('Select').cards.length);
+    check('Selector "¿Con quién jugás?" con los 4 duendes', sel && n === 4);
+    await page.keyboard.press('ArrowRight', { delay: 60 });
+    await wait(120);
+    await page.keyboard.press('ArrowRight', { delay: 60 });
+    await wait(120);
+    const idx = await page.evaluate(() => window.__game.scene.getScene('Select').selected);
+    await page.keyboard.press('Enter', { delay: 60 });
+    await wait(300);
+    await page.screenshot({ path: `${SHOTS}/01c-elegido.png` });
+    await waitFor(page, () => window.__game.scene.isActive('Level'), 4000);
+    await wait(300);
+    const k = await page.evaluate(() => L().hero.key);
+    check('Teclado: flechas + Enter eligen a Suri', idx === 2 && k === 'suri', `idx=${idx} duende=${k}`);
+    await page.evaluate(() => {
+      window.__game.scene.stop('UI');
+      window.__game.scene.stop('Level');
+      window.__game.scene.start('Title');
+    });
+    await waitFor(page, () => window.__game.scene.isActive('Title'), 3000);
+    await wait(300);
+    await startLevel(page, 'grandes', 3);
+    const k2 = await page.evaluate(() => L().hero.key);
+    await page.screenshot({ path: `${SHOTS}/01d-leon.png` });
+    check('Clic en una tarjeta: juega con León', k2 === 'leon', `duende=${k2}`);
+    await page.evaluate(() => {
+      window.__game.scene.stop('UI');
+      window.__game.scene.stop('Level');
+      window.__game.scene.start('Title');
+    });
+    await waitFor(page, () => window.__game.scene.isActive('Title'), 3000);
+    await wait(300);
+  }
 
   await startLevel(page, 'grandes');
   const st0 = await page.evaluate(() => ({ b: UI().bannerText, goal: window.__game.registry.get('goal'), h: L().hero.sprite.displayHeight, key: L().hero.key }));
@@ -333,7 +378,7 @@ try {
   await page.mouse.click(again.x, again.y);
   await wait(900);
   const re = await page.evaluate(() => ({ phase: L().phase, gifts: L().gifts.length, stars: window.__game.registry.get('stars') }));
-  check('Botón "Otra vez" reinicia el nivel', re.phase === 'build' && re.gifts === 0 && re.stars === 0);
+  check('Botón "Otra vez" reinicia el nivel con el mismo duende', re.phase === 'build' && re.gifts === 0 && re.stars === 0 && (await page.evaluate(() => L().hero.key)) === 'akira');
   check('Sin errores en la consola (PC)', errors.length === 0, errors.join(' | '));
   await page.close();
 
@@ -351,7 +396,12 @@ try {
   const phone = await openPage({ width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const pBtn = await toPage(phone.page, 640 - 220, 640);
   await phone.page.touchscreen.tap(pBtn.x, pBtn.y);
+  await phone.page.waitForFunction(() => window.__game.scene.isActive('Select'), { timeout: 5000 });
+  await wait(300);
+  const lukaCard = await toPage(phone.page, 170 + 313, 380);
+  await phone.page.touchscreen.tap(lukaCard.x, lukaCard.y);
   await phone.page.waitForFunction(() => window.__game.scene.isActive('UI'), { timeout: 5000 });
+  check('Teléfono: tocar una tarjeta elige a Luka', (await phone.page.evaluate(() => L().hero.key)) === 'luka');
   await wait(500);
   check('Teléfono: aparecen los botones táctiles', await phone.page.evaluate(() => UI().touchEnabled));
 

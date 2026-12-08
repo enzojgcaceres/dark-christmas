@@ -37,7 +37,7 @@ export class TitleScene extends Phaser.Scene {
     const start = (d: Difficulty) => {
       playSfx(this, 'click');
       this.registry.set('difficulty', d);
-      this.scene.start('Level');
+      this.scene.start('Select');
     };
     button(this, GAME_W / 2 - 220, 640, 360, 90, 'Peques (4-5)', 0x66bb6a, () => start('peques')).setName('btn-peques');
     button(this, GAME_W / 2 + 220, 640, 360, 90, 'Grandes (6-9)', 0xff8a3d, () => start('grandes')).setName('btn-grandes');
