@@ -19,6 +19,8 @@ const ACTIONS: Action[] = ['jump', 'attack', 'fly', 'dash'];
 
 // Estado de los controles táctiles. Lo escribe UIScene y lo lee el jugador 1.
 export const touchState = { x: 0, y: 0, jump: false, attack: false, fly: false, dash: false };
+// Toques guardados: un toque más corto que un cuadro no se pierde.
+export const touchTaps: Record<'jump' | 'attack' | 'fly' | 'dash', boolean> = { jump: false, attack: false, fly: false, dash: false };
 
 // Teclas del jugador 1 (en una sola persona valen flechas o WASD).
 const KEYS_P1 = {
@@ -60,7 +62,11 @@ export class Controls {
         x = touchState.x;
         y = touchState.y;
       }
-      for (const a of ACTIONS) held[a] = held[a] || touchState[a];
+      for (const a of ACTIONS) {
+        held[a] = held[a] || touchState[a];
+        if (touchTaps[a]) this.latched[a] = true;
+        touchTaps[a] = false;
+      }
     }
 
     const pad = this.scene.input.gamepad?.getPad(this.padIndex);

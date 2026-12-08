@@ -1,20 +1,19 @@
 import Phaser from 'phaser';
 import { Actor } from './Actor';
 
-// Estrella o corazón para juntar. Puede estar en el piso o flotando en el aire (z).
+// Algo para agarrar: un regalo en el piso (para tirarle al jefe).
 export class Pickup extends Actor {
   alive = true;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, z: number, readonly kind: 'star' | 'heart') {
-    super(scene, x, y, kind === 'star' ? 'star' : 'heart', 0.3);
-    this.z = z;
-    this.sprite.setOrigin(0.5, 0.5).setScale(kind === 'star' ? 1.5 : 1.1);
-    this.syncVisual(-20);
-    scene.tweens.add({ targets: this.sprite, scale: this.sprite.scale * 1.2, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  constructor(scene: Phaser.Scene, x: number, y: number, readonly color: number) {
+    super(scene, x, y, `gift-${color}`, 0.5);
+    this.sprite.setOrigin(0.5, 1);
+    this.syncVisual();
+    scene.tweens.add({ targets: this.sprite, scaleY: 1.12, scaleX: 0.92, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
 
-  // ¿El héroe la está tocando? (cerca en avance, profundidad y altura)
+  // ¿El duende lo está tocando?
   touches(x: number, y: number, z: number): boolean {
-    return Math.abs(x - this.x) < 70 && Math.abs(y - this.y) < 60 && Math.abs(z - this.z) < 90;
+    return Math.abs(x - this.x) < 80 && Math.abs(y - this.y) < 60 && z < 80;
   }
 }

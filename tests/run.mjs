@@ -55,7 +55,7 @@ async function toPage(page, gx, gy) {
 const hero = (page) =>
   page.evaluate(() => {
     const h = L().hero;
-    return { x: h.x, y: h.y, z: h.z, flyLevel: h.flyLevel, fuel: h.fuel, attackT: h.attackT, facing: h.facing, hearts: h.hearts, frozen: h.frozen };
+    return { x: h.x, y: h.y, z: h.z, flyLevel: h.flyLevel, fuel: h.fuel, actionT: h.actionT, facing: h.facing, dizzy: h.dizzyT > 0, frozen: h.frozen, carrying: h.carrying };
   });
 
 const put = (page, props) => page.evaluate((p) => Object.assign(L().hero, p), props);
@@ -82,252 +82,268 @@ async function startLevel(page, which) {
   await wait(400);
 }
 
-async function restartLevel(page) {
-  await page.evaluate(() => {
-    window.__game.scene.stop('UI');
-    L().scene.restart();
-  });
-  await wait(600);
-}
-
-// Pega hasta voltear a todos los monitos vivos (el héroe queda invulnerable para la prueba).
-async function clearMonkeys(page, maxPunches = 60) {
-  for (let i = 0; i < maxPunches; i++) {
-    const left = await page.evaluate(() => {
-      const s = L();
-      const m = s.monkeys.find((m) => m.alive && m.state !== 'dead');
-      if (!m) return s.pendingSpawns;
-      const side = m.x > s.minX() + 200 ? -1 : 1;
-      Object.assign(s.hero, { x: m.x + side * 100, y: m.y, facing: -side, invuln: 99, flyLevel: 0, z: 0 });
-      return 1;
-    });
-    if (left === 0) return true;
-    await page.keyboard.press('KeyZ');
-    await wait(320);
-  }
-  return false;
-}
+// Sin gnomos nuevos durante una prueba (se pueden crear a mano con spawnGnome)
+const noSpawns = (page) => page.evaluate(() => { L().spawnT = 9999; });
+const giftsInBag = (page) => page.evaluate(() => L().gifts.length);
 
 try {
   // ================= PC, Grandes =================
   const { page, errors } = await openPage({ width: 1280, height: 720 });
   await wait(400);
   await page.screenshot({ path: `${SHOTS}/01-titulo.png` });
-  check('Pantalla de título con los 3 héroes', true);
+  check('Pantalla de título con los 4 superduendes', true);
 
   await startLevel(page, 'grandes');
-  const st0 = await page.evaluate(() => ({ d: window.__game.registry.get('difficulty'), b: UI().bannerText, h: L().hero.sprite.displayHeight, hearts: L().hero.hearts }));
-  check('Botón "Grandes" arranca el nivel 1', st0.d === 'grandes' && st0.b.startsWith('Nivel 1'), st0.b);
-  check('Héroe más grande (estilo cabezón)', st0.h > 200, `alto=${st0.h}px`);
-  check('Grandes empieza con 3 corazones', st0.hearts === 3);
-  await wait(800);
-  await page.screenshot({ path: `${SHOTS}/02-nivel.png` });
+  const st0 = await page.evaluate(() => ({ b: UI().bannerText, goal: window.__game.registry.get('goal'), h: L().hero.sprite.displayHeight, key: L().hero.key }));
+  check('Arranca el nivel 1: El taller', st0.b === 'Nivel 1: El taller', st0.b);
+  check('Grandes: hay que hacer 20 regalos', st0.goal === 20);
+  check('Se juega con Akira (duende cabezón)', st0.key === 'akira' && st0.h > 220, `alto=${st0.h}`);
+  await noSpawns(page);
+  await wait(1500);
+  await page.screenshot({ path: `${SHOTS}/02-taller.png` });
 
+  // --- Movimiento y vuelo (se mantiene lo de antes) ---
   let a = await hero(page);
   await hold(page, 'ArrowRight', 400);
   let b = await hero(page);
-  check('Camina a la derecha', b.x > a.x + 80, `x ${a.x.toFixed(0)} → ${b.x.toFixed(0)}`);
+  check('Camina', b.x > a.x + 80);
   a = b;
-  await hold(page, 'ArrowUp', 350);
+  await hold(page, 'ArrowDown', 300);
   b = await hero(page);
-  check('Se mueve en profundidad (vista 3/4)', b.y < a.y - 40);
-
+  check('Se mueve en profundidad (vista 3/4)', b.y > a.y + 30);
   await page.keyboard.press('Space');
   await wait(180);
   const airZ = (await hero(page)).z;
   await wait(1000);
-  check('Salta y vuelve al piso', airZ > 60 && (await hero(page)).z === 0, `altura=${airZ.toFixed(0)}`);
-
-  // --- Vuelo en dos alturas ---
+  check('Salta y vuelve al piso', airZ > 60 && (await hero(page)).z === 0);
   await page.keyboard.press('KeyX');
   await wait(800);
   const f1 = await hero(page);
-  check('Vuelo altura 1 (primer toque)', f1.flyLevel === 1 && f1.z > 100 && f1.z < 140, `z=${f1.z.toFixed(0)}`);
   await page.keyboard.press('KeyX');
   await wait(900);
   const f2 = await hero(page);
-  check('Vuelo altura 2 (segundo toque, más alto)', f2.flyLevel === 2 && f2.z > 220, `z=${f2.z.toFixed(0)}`);
-  await page.screenshot({ path: `${SHOTS}/03-vuelo-alto.png` });
-  const fuelA = (await hero(page)).fuel;
-  await wait(1000);
-  const fuelB = (await hero(page)).fuel;
-  const rate = fuelA - fuelB;
-  check('La barra dura un poco más (Grandes ≈0.18/s, antes 0.22)', rate > 0.12 && rate < 0.21, `gasto=${rate.toFixed(3)}/s`);
+  check('Vuela en dos alturas', f1.flyLevel === 1 && f2.flyLevel === 2 && f2.z > f1.z + 100, `z ${f1.z.toFixed(0)} → ${f2.z.toFixed(0)}`);
   await page.keyboard.press('KeyX');
   await wait(1000);
-  b = await hero(page);
-  check('Tercer toque: aterriza', b.flyLevel === 0 && b.z === 0);
+  check('Tercer toque: aterriza', (await hero(page)).z === 0);
 
-  // Desactivo oleadas y jefe para probar el recorrido
-  await page.evaluate(() => {
-    L().waveIndex = 99;
-    L().bossStarted = true;
-  });
-
-  // --- Estrellas flotantes en vuelo alto ---
-  const s0 = await page.evaluate(() => window.__game.registry.get('stars'));
-  await put(page, { x: 3120, y: 560, flyLevel: 2, z: 250, fuel: 1, facing: 1 });
-  await hold(page, 'ArrowRight', 900);
-  const s1 = await page.evaluate(() => window.__game.registry.get('stars'));
-  check('Junta estrellas flotantes volando alto', s1 >= s0 + 3, `estrellas ${s0} → ${s1}`);
-  await put(page, { flyLevel: 0 });
-  await wait(900);
-
-  // --- Pozo: caerse cuesta un corazón y te deja antes del pozo ---
-  await put(page, { x: 2080, y: 560, flyLevel: 0, z: 0, hearts: 3, invuln: 0 });
-  await hold(page, 'ArrowRight', 450);
-  await wait(900);
-  b = await hero(page);
-  check('Caerse al pozo: pierde 1 corazón y vuelve al borde', b.hearts === 2 && b.x < 2150, `corazones=${b.hearts}, x=${b.x.toFixed(0)}`);
-
-  // --- Saltar el pozo chico ---
-  await wait(1500);
-  await put(page, { x: 2140, y: 560, hearts: 3, invuln: 0 });
-  await page.keyboard.down('ArrowRight');
-  await page.keyboard.press('Space');
-  await wait(900);
-  await page.keyboard.up('ArrowRight');
+  // --- La máquina de regalos ---
+  await put(page, { x: 560, y: 500, facing: 1, fuel: 1 });
+  await wait(100);
+  const hint = await page.evaluate(() => L().leverHint.visible);
+  check('Cartel "¡Palanca!" al acercarse a la máquina', hint);
+  await page.keyboard.press('KeyZ');
   await wait(200);
-  b = await hero(page);
-  check('Saltar el pozo chico', b.hearts === 3 && b.x > 2340, `x=${b.x.toFixed(0)}`);
+  const m0 = await page.evaluate(() => ({ t: L().machineT, lever: L().leverImg.texture.key, mach: L().machineImg.texture.key }));
+  check('Botón de acción en la palanca: la máquina arranca', m0.t > 0 && m0.lever === 'lever-down' && m0.mach === 'machine-on');
+  await page.screenshot({ path: `${SHOTS}/03-maquina.png` });
+  await wait(300);
+  await page.keyboard.press('KeyZ'); // ocupada: tira una bola de nieve en vez de otro regalo
+  await wait(150);
+  const busyBall = await page.evaluate(() => L().projectiles.some((p) => p.kind === 'snowball'));
+  await wait(2050);
+  const g1 = await giftsInBag(page);
+  const stars1 = await page.evaluate(() => window.__game.registry.get('stars'));
+  check('Sale un regalo por el tobogán y cae en la bolsa', g1 === 1 && stars1 >= 1, `bolsa=${g1}`);
+  check('Con la máquina ocupada, el botón tira bola de nieve (no se pierde el toque)', g1 === 1 && busyBall);
+  const hud = await page.evaluate(() => UI().giftsText.text);
+  check('El contador de arriba muestra 1/20', hud === '1/20', hud);
 
-  // --- Cruzar el pozo grande volando ---
-  await put(page, { x: 3840, y: 560, fuel: 1 });
-  await page.keyboard.press('KeyX');
-  await wait(250);
-  await hold(page, 'ArrowRight', 1700);
-  b = await hero(page);
-  check('Cruzar el pozo grande volando', b.hearts === 3 && b.x > 4300, `x=${b.x.toFixed(0)}`);
-  await page.screenshot({ path: `${SHOTS}/04-pozo-volando.png` });
-  await page.keyboard.press('KeyX');
-  await page.keyboard.press('KeyX');
+  // --- Bola de nieve lejos de la máquina ---
+  await put(page, { x: 900, y: 600 });
+  await page.keyboard.press('KeyZ');
+  await wait(120);
+  const sb = await page.evaluate(() => L().projectiles.filter((p) => p.kind === 'snowball').length);
+  check('Lejos de la máquina, el botón tira una bola de nieve', sb === 1);
   await wait(800);
-  const cp = await page.evaluate(() => L().checkpointX);
-  check('Bandera de checkpoint activada', cp === 2750, `checkpoint=${cp}`);
 
-  // ================= Oleadas =================
-  await restartLevel(page);
-  await put(page, { x: 1180, y: 560 });
+  // --- Gnomo: avisa y marea al duende ---
+  await page.evaluate(() => {
+    L().difficulty.broomChance = 0;
+    L().spawnGnome();
+    const g = L().gnomes[L().gnomes.length - 1];
+    Object.assign(g, { x: 1000, y: 600 });
+    Object.assign(L().hero, { x: 830, y: 600, invuln: 0, facing: 1 });
+  });
+  const warned = await waitFor(page, () => L().gnomes.some((g) => g.state === 'windup'), 6000);
+  await page.screenshot({ path: `${SHOTS}/04-gnomo-avisa.png` });
+  check('El gnomo avisa con "!" antes de pegar', warned);
+  const dizzy = await waitFor(page, () => L().hero.dizzyT > 0, 4000);
   await wait(200);
-  const lock = await page.evaluate(() => [L().minX(), L().maxX(), !!L().activeWave]);
-  check('Oleada 1: la pantalla se traba', lock[2] && lock[0] === 650 && lock[1] === 1930, `límites ${lock[0]}–${lock[1]}`);
-  await waitFor(page, () => L().monkeys.length === 3 && L().pendingSpawns === 0, 6000);
-  const nm = await page.evaluate(() => L().monkeys.length);
-  check('Oleada 1 en Grandes: 3 monitos', nm === 3);
-  await put(page, { x: 1850 });
-  await hold(page, 'ArrowRight', 400);
-  b = await hero(page);
-  check('No se puede salir de la pantalla trabada', b.x <= 1880, `x=${b.x.toFixed(0)}`);
+  await page.screenshot({ path: `${SHOTS}/05-duende-mareado.png` });
+  check('El gnomo marea al duende (sin perder vidas)', dizzy);
+  await waitFor(page, () => L().hero.dizzyT <= 0, 4000);
 
-  // Los monitos avisan "!" y pegan
-  await put(page, { x: 1300, y: 560, invuln: 0, hearts: 3 });
-  const warned = await waitFor(page, () => L().monkeys.some((m) => m.state === 'windup'), 8000);
-  await page.screenshot({ path: `${SHOTS}/05-monito-avisa.png` });
-  check('El monito avisa con "!" antes de pegar', warned);
-  const hurt = await waitFor(page, () => L().hero.hearts < 3, 8000);
-  check('El monito le pega al héroe (pierde un corazón)', hurt);
-  const attackers = await page.evaluate(() => L().monkeys.filter((m) => m.state === 'windup' || m.state === 'attack').length);
-  check('Nunca atacan más de 2 a la vez (Grandes)', attackers <= 2, `atacando=${attackers}`);
+  // --- Bolas de nieve: lo hacen escapar ---
+  const st2 = await page.evaluate(() => window.__game.registry.get('stars'));
+  await page.evaluate(() => {
+    const g = L().gnomes.find((g) => g.active);
+    Object.assign(g, { x: 1050, y: 660 });
+  });
+  let throws = 0;
+  for (let i = 0; i < 8; i++) {
+    const more = await page.evaluate(() => {
+      const g = L().gnomes.find((g) => g.active);
+      if (g) Object.assign(L().hero, { x: g.x - 300, y: g.y, facing: 1, invuln: 99 });
+      return !!g;
+    });
+    if (!more) break;
+    throws++;
+    await page.keyboard.press('KeyZ');
+    await wait(650);
+  }
+  const fled = await page.evaluate(() => L().gnomes.every((g) => !g.active));
+  await wait(1200);
+  const st3 = await page.evaluate(() => window.__game.registry.get('stars'));
+  check('3 bolas de nieve: el gnomo se escapa (Grandes)', fled && throws === 3, `bolas=${throws}`);
+  check('Echar a un gnomo da una estrella', st3 > st2, `estrellas ${st2} → ${st3}`);
 
-  const s2 = await page.evaluate(() => window.__game.registry.get('stars'));
-  const cleared = await clearMonkeys(page);
-  await page.screenshot({ path: `${SHOTS}/06-pelea.png` });
+  // --- Robo de regalo y recuperarlo ---
+  await page.evaluate(() => {
+    L().gifts = [0, 1, 2];
+    L().updateBag();
+    L().spawnGnome();
+    const g = L().gnomes[L().gnomes.length - 1];
+    Object.assign(g, { x: L().door.x + 25, y: L().door.y });
+    Object.assign(L().hero, { x: 900, y: 650, invuln: 99 });
+  });
+  const stole = await waitFor(page, () => L().gnomes.some((g) => g.carrying >= 0), 4000);
+  const g2 = await giftsInBag(page);
+  await page.screenshot({ path: `${SHOTS}/06-gnomo-roba.png` });
+  check('Si un gnomo llega a la puerta, se roba un regalo', stole && g2 === 2, `bolsa=${g2}`);
+  await page.evaluate(() => {
+    const g = L().gnomes.find((g) => g.carrying >= 0);
+    Object.assign(L().hero, { x: g.x + 260, y: g.y, facing: -1 });
+  });
+  await page.keyboard.press('KeyZ');
+  await wait(1200);
+  const g3 = await giftsInBag(page);
+  check('Bola de nieve al ladrón: el regalo vuelve a la bolsa', g3 === 3, `bolsa=${g3}`);
+
+  // --- Gnomo en escoba: hay que volar para frenarlo ---
+  await page.evaluate(() => {
+    L().gnomes.forEach((g) => g.active && g.toSnowman());
+    L().difficulty.broomChance = 1;
+    L().spawnGnome();
+    const g = L().gnomes[L().gnomes.length - 1];
+    Object.assign(g, { x: 1100, y: 560 });
+    Object.assign(L().hero, { x: 700, y: 560, facing: 1, flyLevel: 0, z: 0 });
+  });
+  await wait(300);
+  await page.keyboard.press('KeyZ');
+  await wait(700);
+  const bh0 = await page.evaluate(() => L().gnomes.find((g) => g.kind === 'broom').hits);
+  await put(page, { flyLevel: 2, z: 250, fuel: 1 });
+  await page.evaluate(() => {
+    const g = L().gnomes.find((g) => g.kind === 'broom');
+    Object.assign(L().hero, { x: g.x - 300, y: g.y, facing: 1 });
+  });
+  await page.keyboard.press('KeyZ');
+  await wait(700);
+  const bh1 = await page.evaluate(() => L().gnomes.find((g) => g.kind === 'broom').hits);
+  await page.screenshot({ path: `${SHOTS}/07-gnomo-escoba.png` });
+  check('Gnomo en escoba: desde el piso no se le pega', bh0 === 0);
+  check('Gnomo en escoba: volando alto sí', bh1 === 1);
+  await put(page, { flyLevel: 0 });
+  await wait(800);
+
+  // --- Papá Noel ---
+  await page.evaluate(() => {
+    L().gifts = Array(19).fill(0);
+    L().updateBag();
+    Object.assign(L().hero, { x: 560, y: 500, invuln: 99 });
+  });
+  await page.keyboard.press('KeyZ');
+  const santa = await waitFor(page, () => L().phase === 'santa', 4000);
+  check('Con 20 regalos llega Papá Noel', santa);
+  await wait(2000);
+  await page.screenshot({ path: `${SHOTS}/08-papa-noel.png` });
+  await wait(700);
+  const snow = await page.evaluate(() => L().gnomes.filter((g) => g.state === 'snowman').length);
+  await page.screenshot({ path: `${SHOTS}/09-munecos-de-nieve.png` });
+  check('La magia de Papá Noel convierte a los gnomos en muñecos de nieve', snow >= 1, `muñecos=${snow}`);
+
+  // --- Jefe: Calabazón Gruñón ---
+  const intro = await waitFor(page, () => L().phase === 'bossIntro', 6000);
   await wait(1500);
-  const after = await page.evaluate(() => ({ wave: !!L().activeWave, stars: window.__game.registry.get('stars'), min: L().minX() }));
-  check('Oleada ganada: se destraba la pantalla', cleared && !after.wave && after.min === 0);
-  check('Cada monito vencido da estrellas', after.stars >= s2 + 6, `estrellas ${s2} → ${after.stars}`);
-
-  // ================= Vidas =================
-  await put(page, { invuln: 0, hearts: 1, x: 2000, y: 560 });
-  await page.evaluate(() => L().hero.takeDamage(L().hero.x + 10));
-  await wait(400);
-  const lost = await page.evaluate(() => ({ lives: L().lives, banner: UI().bannerText }));
-  await page.screenshot({ path: `${SHOTS}/07-perdio-vida.png` });
-  await wait(1700);
-  b = await hero(page);
-  check('Sin corazones: pierde una vida', lost.lives === 2 && lost.banner === '¡Perdiste una vida!');
-  check('Vuelve a la bandera con los corazones llenos', b.hearts === 3 && !b.frozen && Math.abs(b.x - 220) < 5, `x=${b.x.toFixed(0)}`);
-
-  await page.evaluate(() => {
-    L().lives = 1;
-    Object.assign(L().hero, { hearts: 1, invuln: 0 });
-    L().hero.takeDamage(L().hero.x + 10);
-  });
-  await wait(400);
-  const refill = await page.evaluate(() => ({ lives: L().lives, banner: UI().bannerText }));
-  check('Sin vidas: se recargan y se sigue (nunca se reinicia todo)', refill.lives === 3 && refill.banner.startsWith('¡Otra vez'), refill.banner);
-  await wait(1800);
-
-  // ================= Jefe =================
-  await page.evaluate(() => {
-    L().waveIndex = 99;
-  });
-  await put(page, { x: 6470, y: 560, invuln: 99 });
-  await wait(200);
-  const intro = await page.evaluate(() => ({ started: L().bossStarted, frozen: L().hero.frozen }));
-  check('Llega a la arena: empieza la presentación del jefe', intro.started && intro.frozen);
-  await wait(1600);
-  await page.screenshot({ path: `${SHOTS}/08-jefe-presentacion.png` });
+  await page.screenshot({ path: `${SHOTS}/10-jefe-presentacion.png` });
   const bossBanner = await page.evaluate(() => UI().bannerText);
-  check('Cartel con el nombre del jefe', bossBanner.includes('CANGREJÓN'), bossBanner);
-  await waitFor(page, () => !L().hero.frozen, 4000);
+  check('Aparece el jefe con su nombre', intro && bossBanner.includes('CALABAZÓN'), bossBanner);
+  await waitFor(page, () => L().phase === 'boss', 5000);
   const boss = await page.evaluate(() => window.__game.registry.get('boss'));
-  check('Barra de vida del jefe (Grandes: 20)', boss && boss.max === 20, JSON.stringify(boss));
+  check('Barra de vida del jefe (Grandes: 10 regalos)', boss && boss.max === 10, JSON.stringify(boss));
 
-  await put(page, { x: 6200, y: 560 });
-  const dizzy = await waitFor(page, () => L().crab.state === 'dizzy', 12000);
-  check('El jefe embiste y queda mareado al chocar', dizzy);
-  await page.screenshot({ path: `${SHOTS}/09-jefe-mareado.png` });
-  const hp0 = await page.evaluate(() => L().crab.hp);
+  // Fabricar un regalo, agarrarlo y tirárselo
+  await put(page, { x: 560, y: 500, invuln: 99, carrying: -1 });
+  await page.keyboard.press('KeyZ');
+  const pk = await waitFor(page, () => L().pickups.length > 0, 4000);
+  check('En la pelea, la máquina deja el regalo en el piso', pk);
   await page.evaluate(() => {
-    const c = L().crab;
-    const side = c.x > (L().arenaMin + L().arenaMax) / 2 ? -1 : 1;
-    Object.assign(L().hero, { x: c.x + side * 200, y: c.y, facing: -side, flyLevel: 0, z: 0 });
+    const p = L().pickups[0];
+    Object.assign(L().hero, { x: p.x - 40, y: p.y });
   });
-  await page.keyboard.press('KeyZ');
-  await wait(300);
-  await page.keyboard.press('KeyZ');
-  await wait(300);
-  const hp1 = await page.evaluate(() => L().crab.hp);
-  check('Pegarle al jefe mareado le saca vida', hp1 === hp0 - 2, `vida ${hp0} → ${hp1}`);
+  await wait(200);
+  const carrying = (await hero(page)).carrying;
+  check('El duende agarra el regalo (lo lleva arriba de la cabeza)', carrying >= 0);
+  await page.screenshot({ path: `${SHOTS}/11-lleva-regalo.png` });
+
+  const throwAt = async () => {
+    await waitFor(page, () => L().boss.vulnerable, 6000);
+    await page.evaluate(() => {
+      const b = L().boss;
+      const side = b.x > 800 ? -1 : 1;
+      Object.assign(L().hero, { x: b.x + side * 380, y: b.y, facing: -side, flyLevel: 0, z: 0 });
+    });
+    await page.keyboard.press('KeyZ');
+    await wait(700);
+  };
+  // Si justo empieza a rodar, el regalo rebota: se reintenta con otro regalo
+  const hp0 = await page.evaluate(() => L().boss.hp);
+  let hp1 = hp0;
+  for (let i = 0; i < 4 && hp1 === hp0; i++) {
+    await page.evaluate(() => { if (L().hero.carrying < 0) L().hero.carrying = 1; });
+    await throwAt();
+    hp1 = await page.evaluate(() => L().boss.hp);
+  }
+  check('Tirarle un regalo al jefe le saca vida', hp1 === hp0 - 1, `vida ${hp0} → ${hp1}`);
+  await throwAt(); // sin regalo: bola de nieve
+  const hp2 = await page.evaluate(() => L().boss.hp);
+  check('Las bolas de nieve no le hacen nada al jefe', hp2 === hp1);
+
+  await put(page, { x: 400, y: 600 });
+  const dz = await waitFor(page, () => L().boss.state === 'dizzy', 15000);
+  await page.screenshot({ path: `${SHOTS}/12-jefe-mareado.png` });
+  check('El jefe rueda y queda mareado al chocar con el borde', dz);
 
   await page.evaluate(() => {
-    const c = L().crab;
-    c.hp = 1;
-    const side = c.x > (L().arenaMin + L().arenaMax) / 2 ? -1 : 1;
-    Object.assign(L().hero, { x: c.x + side * 200, y: c.y, facing: -side });
+    L().boss.hp = 1;
+    L().hero.carrying = 2;
   });
-  await waitFor(page, () => L().crab.vulnerable, 5000);
-  await page.evaluate(() => {
-    const c = L().crab;
-    const side = c.x > (L().arenaMin + L().arenaMax) / 2 ? -1 : 1;
-    Object.assign(L().hero, { x: c.x + side * 200, y: c.y, facing: -side });
-  });
-  await page.keyboard.press('KeyZ');
-  await wait(600);
-  await page.screenshot({ path: `${SHOTS}/10-jefe-vencido.png` });
+  await throwAt();
+  const tree = await waitFor(page, () => L().boss.state === 'tree', 3000);
+  await wait(1300);
+  await page.screenshot({ path: `${SHOTS}/13-arbol-de-navidad.png` });
+  check('Al vencerlo, el jefe se convierte en árbol de Navidad', tree && (await page.evaluate(() => L().boss.sprite.texture.key)) === 'xmas-tree');
   const won = await waitFor(page, () => UI().victoryShown, 5000);
-  check('Vencer al jefe: pantalla de "¡Ganaste el nivel 1!"', won);
   await wait(400);
-  await page.screenshot({ path: `${SHOTS}/11-victoria.png` });
-  const again = await toPage(page, 640 - 190, 515);
+  await page.screenshot({ path: `${SHOTS}/14-victoria.png` });
+  check('Pantalla de "¡Ganaste el nivel 1!" con premio por tiempo', won);
+
+  const again = await toPage(page, 640 - 190, 530);
   await page.mouse.click(again.x, again.y);
   await wait(900);
-  const re = await page.evaluate(() => ({ x: L().hero.x, stars: window.__game.registry.get('stars'), level: window.__game.scene.isActive('Level') }));
-  check('Botón "Otra vez" reinicia el nivel', re.level && re.x === 220 && re.stars === 0);
-
+  const re = await page.evaluate(() => ({ phase: L().phase, gifts: L().gifts.length, stars: window.__game.registry.get('stars') }));
+  check('Botón "Otra vez" reinicia el nivel', re.phase === 'build' && re.gifts === 0 && re.stars === 0);
   check('Sin errores en la consola (PC)', errors.length === 0, errors.join(' | '));
   await page.close();
 
   // ================= Peques =================
   const pq = await openPage({ width: 1280, height: 720 });
   await startLevel(pq.page, 'peques');
-  const ph = await hero(pq.page);
-  check('Peques: 5 corazones', ph.hearts === 5);
-  await put(pq.page, { x: 1180, y: 560, invuln: 99 });
-  await waitFor(pq.page, () => L().pendingSpawns === 0 && L().monkeys.length > 0, 6000);
-  const pm = await pq.page.evaluate(() => ({ n: L().monkeys.length, hp: L().monkeys[0].hp, max: L().difficulty.maxAttackers }));
-  check('Peques: oleada más chica, monitos de 2 golpes, 1 atacante a la vez', pm.n === 2 && pm.hp === 2 && pm.max === 1, JSON.stringify(pm));
+  const pqs = await pq.page.evaluate(() => ({ goal: window.__game.registry.get('goal'), hits: L().difficulty.gnomeHits, boss: L().difficulty.bossHp }));
+  check('Peques: 12 regalos, gnomos de 2 bolas, jefe de 6 regalos', pqs.goal === 12 && pqs.hits === 2 && pqs.boss === 6, JSON.stringify(pqs));
+  const spawned = await waitFor(pq.page, () => L().gnomes.length > 0, 6000);
+  check('Llegan gnomos solos al rato de empezar', spawned);
   check('Sin errores en la consola (Peques)', pq.errors.length === 0, pq.errors.join(' | '));
   await pq.page.close();
 
@@ -346,14 +362,20 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: t0.x, y: t0.y, id: 1 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: t1.x, y: t1.y, id: 1 }] });
   await wait(500);
+  await phone.page.evaluate(() => { L().spawnT = 9999; });
   const atk = await toPage(phone.page, 1130, 590);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: t1.x, y: t1.y, id: 1 }, { x: atk.x, y: atk.y, id: 2 }] });
   await wait(60);
-  const attacking = (await hero(phone.page)).attackT > 0;
+  const attacking = (await hero(phone.page)).actionT > 0;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   b = await hero(phone.page);
   check('Teléfono: el joystick mueve al héroe', b.x > a.x + 60, `x ${a.x.toFixed(0)} → ${b.x.toFixed(0)}`);
-  check('Teléfono: golpe con un segundo dedo', attacking);
+  check('Teléfono: botón de acción con un segundo dedo', attacking);
+  await put(phone.page, { x: 560, y: 500 });
+  await wait(400);
+  await phone.page.touchscreen.tap(atk.x, atk.y);
+  await wait(300);
+  check('Teléfono: el botón de acción tira de la palanca', await phone.page.evaluate(() => L().machineT > 0));
 
   const fly = await toPage(phone.page, 1170, 420);
   await phone.page.touchscreen.tap(fly.x, fly.y);

@@ -1,42 +1,47 @@
 import Phaser from 'phaser';
-import { DIFFICULTY, GAME_H, GAME_W, GROUND_BOTTOM, GROUND_TOP, type Difficulty, type DifficultySettings } from '../config';
+import { DIFFICULTY, GAME_H, GAME_W, GROUND_BOTTOM, GROUND_TOP, PLAYER, type Difficulty, type DifficultySettings } from '../config';
 import { Controls } from '../input/controls';
 import { Hero, type HeroWorld } from '../entities/Hero';
-import { Crate } from '../entities/Crate';
-import { Monkey, type MonkeyWorld } from '../entities/Monkey';
-import { Crab, type BossWorld } from '../entities/Crab';
+import { Gnome, type GnomeWorld } from '../entities/Gnome';
+import { Pumpkin, type BossWorld } from '../entities/Pumpkin';
 import { Projectile } from '../entities/Projectile';
 import { Pickup } from '../entities/Pickup';
 import { playSfx } from '../audio/sfx';
 import { bigText, skyGradient } from './ui';
 import { LEVEL1 } from '../levels/level1';
-import type { LevelData, WaveData } from '../levels/types';
+import type { LevelData } from '../levels/types';
+import { GIFT_COLORS } from '../art/textures';
 
 export type BannerKind = 'big' | 'small' | 'boss';
+export type Phase = 'build' | 'santa' | 'bossIntro' | 'boss' | 'won';
 
-export class LevelScene extends Phaser.Scene implements HeroWorld, MonkeyWorld, BossWorld {
-  data_!: LevelData;
+// El taller de Papá Noel: fabricar regalos con la máquina y frenar a los gnomos de
+// Halloween. Con la meta de regalos llega Papá Noel; después aparece el jefe.
+export class LevelScene extends Phaser.Scene implements HeroWorld, GnomeWorld, BossWorld {
+  level!: LevelData;
   difficulty!: DifficultySettings;
+  phase: Phase = 'build';
   hero!: Hero;
-  crates: Crate[] = [];
-  monkeys: Monkey[] = [];
+  heroes: Hero[] = [];
+  gnomes: Gnome[] = [];
   projectiles: Projectile[] = [];
   pickups: Pickup[] = [];
-  crab: Crab | null = null;
-  lives = 3;
-  checkpointX = 0;
-  waveIndex = 0;
-  activeWave: WaveData | null = null;
-  pendingSpawns = 0;
-  bossStarted = false;
-  won = false;
-  arenaMin = 0;
-  arenaMax = 0;
-  private lock: [number, number] | null = null;
-  private attackers = new Set<Monkey>();
-  private flags: { x: number; img: Phaser.GameObjects.Image; on: boolean }[] = [];
+  boss: Pumpkin | null = null;
+  gifts: number[] = []; // colores de los regalos que hay en la bolsa
+  machineT = 0; // > 0 mientras la máquina fabrica
+  elapsed = 0; // segundos de la etapa de fabricar
+  timeBonus = 0;
+  arenaMin = 380;
+  arenaMax = GAME_W;
+  door = { x: 0, y: 0 };
+  private spawnT = 3;
   private controls!: Controls;
-  private arrow!: Phaser.GameObjects.Image;
+  private machineImg!: Phaser.GameObjects.Image;
+  private leverImg!: Phaser.GameObjects.Image;
+  private bagImg!: Phaser.GameObjects.Image;
+  private bagText!: Phaser.GameObjects.Text;
+  private progress!: Phaser.GameObjects.Graphics;
+  private leverHint!: Phaser.GameObjects.Text;
 
   constructor() {
     super('Level');
@@ -45,149 +50,190 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, MonkeyWorld, 
   create(): void {
     const d = (this.registry.get('difficulty') as Difficulty) ?? 'grandes';
     this.difficulty = DIFFICULTY[d];
-    this.data_ = LEVEL1;
-    this.crates = [];
-    this.monkeys = [];
+    this.level = LEVEL1;
+    this.phase = 'build';
+    this.gnomes = [];
     this.projectiles = [];
     this.pickups = [];
-    this.crab = null;
-    this.flags = [];
-    this.attackers.clear();
-    this.lock = null;
-    this.activeWave = null;
-    this.waveIndex = 0;
-    this.pendingSpawns = 0;
-    this.bossStarted = false;
-    this.won = false;
-    this.lives = this.difficulty.lives;
-    this.checkpointX = this.data_.start.x;
-    this.arenaMin = this.data_.boss.arenaMin;
-    this.arenaMax = this.data_.boss.arenaMax;
+    this.boss = null;
+    this.gifts = [];
+    this.machineT = 0;
+    this.elapsed = 0;
+    this.timeBonus = 0;
+    this.spawnT = 3;
+    this.door = { ...this.level.door };
     this.registry.set('stars', 0);
-    this.registry.set('lives', this.lives);
+    this.registry.set('gifts', 0);
+    this.registry.set('goal', this.difficulty.giftGoal);
+    this.registry.set('time', 0);
     this.registry.set('boss', null);
+    this.registry.set('phase', 'build');
 
-    this.buildCity();
-    this.buildLevel();
+    this.buildWorld();
 
-    this.hero = new Hero(this, this, 'akira', this.data_.start.x, this.data_.start.y);
+    this.hero = new Hero(this, this, 'akira', this.level.start.x, this.level.start.y);
+    this.heroes = [this.hero];
     this.controls = new Controls(this, 0, true);
-
-    this.arrow = this.add.image(0, 300, 'arrow').setScrollFactor(0).setDepth(5000).setVisible(false);
-    this.arrow.setPosition(GAME_W - 110, 300);
-    this.tweens.add({ targets: this.arrow, x: GAME_W - 80, duration: 400, yoyo: true, repeat: -1 });
-
-    const cam = this.cameras.main;
-    cam.setBounds(0, 0, this.data_.worldW, GAME_H);
-    cam.startFollow(this.hero.sprite, true, 0.12, 0, -120, 0);
-    cam.fadeIn(300);
+    this.cameras.main.setBounds(0, 0, GAME_W, GAME_H);
+    this.cameras.main.fadeIn(300);
 
     this.scene.launch('UI');
-    this.time.delayedCall(300, () => this.banner(`Nivel ${this.data_.number}: ${this.data_.name}`, 'big'));
+    this.time.delayedCall(300, () => this.banner(`Nivel ${this.level.number}: ${this.level.name}`, 'big', `¡Hacé ${this.difficulty.giftGoal} regalos!`));
   }
 
   // ---------- Mundo ----------
 
-  private buildCity(): void {
-    skyGradient(this, GAME_W, GAME_H).setScrollFactor(0).setDepth(-100);
-    for (let i = 0; i < 12; i++) {
-      const c = this.add.image(i * 600 + Phaser.Math.Between(0, 200), Phaser.Math.Between(50, 170), 'cloud')
-        .setScrollFactor(0.3).setDepth(-90).setScale(Phaser.Math.FloatBetween(0.7, 1.3));
-      this.tweens.add({ targets: c, x: c.x + 60, duration: 6000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+  private buildWorld(): void {
+    const L = this.level;
+    skyGradient(this, GAME_W, GAME_H, 0x3b4a9c, 0xb9c8f5).setDepth(-100);
+    // Estrellitas en el cielo
+    for (let i = 0; i < 30; i++) {
+      const s = this.add.image(Phaser.Math.Between(0, GAME_W), Phaser.Math.Between(10, 200), 'spark')
+        .setScale(Phaser.Math.FloatBetween(0.15, 0.35)).setDepth(-99);
+      this.tweens.add({ targets: s, alpha: 0.2, duration: Phaser.Math.Between(500, 1400), yoyo: true, repeat: -1 });
     }
+    // Pueblito nevado y pinos al fondo
     const kinds = ['building-a', 'building-b', 'building-c'];
-    let x = -40;
+    let x = 330;
     let i = 0;
-    while (x < this.data_.worldW + 200) {
+    while (x < GAME_W + 100) {
       const key = kinds[i % kinds.length];
-      this.add.image(x, GROUND_TOP + 4, key).setOrigin(0, 1).setDepth(-50);
-      x += this.textures.get(key).getSourceImage().width - 30;
+      this.add.image(x, GROUND_TOP + 4, key).setOrigin(0, 1).setDepth(-50).setTint(0xdfe6ff);
+      x += this.textures.get(key).getSourceImage().width + 10;
       i++;
     }
-    this.add.tileSprite(0, GROUND_TOP - 8, this.data_.worldW, 24, 'curb').setOrigin(0, 0).setDepth(-10);
-    this.add.tileSprite(0, GROUND_TOP + 16, this.data_.worldW, GAME_H - GROUND_TOP, 'ground').setOrigin(0, 0).setDepth(-20);
-  }
+    for (let p = 0; p < 9; p++) this.add.image(360 + p * 120 + Phaser.Math.Between(-20, 20), GROUND_TOP + 10, 'pine').setOrigin(0.5, 1).setDepth(-40);
+    this.add.tileSprite(0, GROUND_TOP - 8, GAME_W, 24, 'curb').setOrigin(0, 0).setDepth(-10);
+    this.add.tileSprite(0, GROUND_TOP + 16, GAME_W, GAME_H - GROUND_TOP, 'ground').setOrigin(0, 0).setDepth(-20);
 
-  private buildLevel(): void {
-    for (const p of this.data_.pits) {
-      this.add.image(p.x, GROUND_TOP + 16, 'pit').setOrigin(0, 0).setDisplaySize(p.w, GAME_H - GROUND_TOP - 16).setDepth(-15);
-      if (p.hint) {
-        const t = bigText(this, p.x - 90, GROUND_TOP - 60, p.hint, 40, '#ffd23f').setDepth(-5);
-        this.tweens.add({ targets: t, y: t.y - 12, duration: 500, yoyo: true, repeat: -1 });
-      }
-    }
-    for (const x of this.data_.checkpoints) {
-      const img = this.add.image(x, GROUND_TOP + 10, 'flag-off').setOrigin(0.15, 1).setDepth(-4);
-      this.flags.push({ x, img, on: false });
-    }
-    for (const c of this.data_.crates) this.crates.push(new Crate(this, c.x, c.y, this.difficulty.crateHp, c.loot));
-    for (const s of this.data_.stars) this.pickups.push(new Pickup(this, s.x, s.y, s.z, 'star'));
+    // Casa, máquina, palanca y bolsa (se ordenan por profundidad como los personajes)
+    const houseBase = GROUND_TOP + 40;
+    this.add.image(L.house.x, houseBase, 'house').setOrigin(0, 1).setDepth(100 + houseBase - 30);
+    const machBase = GROUND_TOP + 50;
+    this.machineImg = this.add.image(L.machine.x, machBase, 'machine').setOrigin(0, 1).setDepth(100 + machBase - 30);
+    this.leverImg = this.add.image(L.lever.x, L.lever.y, 'lever-up').setOrigin(0.5, 1).setDepth(100 + L.lever.y);
+    this.bagImg = this.add.image(L.bag.x, L.bag.y, 'bag').setOrigin(0.5, 1).setDepth(100 + L.bag.y - 20);
+    this.bagText = bigText(this, L.bag.x, L.bag.y - 250, '', 40, '#ffd23f').setDepth(3000);
+    this.progress = this.add.graphics().setDepth(3000);
+    this.leverHint = bigText(this, L.lever.x, L.lever.y - 150, '¡Palanca!', 30, '#ffffff').setDepth(3000);
+    this.tweens.add({ targets: this.leverHint, y: this.leverHint.y - 10, duration: 500, yoyo: true, repeat: -1 });
+    this.updateBag();
+
+    // Nieve que cae siempre
+    this.add.particles(0, -10, 'snowflake', {
+      x: { min: 0, max: GAME_W }, lifespan: 9000, speedY: { min: 40, max: 90 }, speedX: { min: -25, max: 25 },
+      scale: { min: 0.3, max: 0.9 }, alpha: { start: 0.95, end: 0.6 }, frequency: 70, quantity: 1,
+    }).setDepth(4000);
   }
 
   minX(): number {
-    return this.lock ? this.lock[0] : 0;
+    return 0;
   }
 
   maxX(): number {
-    return this.lock ? this.lock[1] : this.data_.worldW;
+    return GAME_W;
   }
 
   banner(text: string, kind: BannerKind = 'big', sub = ''): void {
     this.game.events.emit('banner', text, kind, sub);
   }
 
-  // ---------- Golpes del héroe ----------
+  private setPhase(p: Phase): void {
+    this.phase = p;
+    this.registry.set('phase', p);
+  }
 
-  resolveHit(hero: Hero): void {
-    let hitAny = false;
-    for (const c of this.crates) {
-      if (!c.alive || !hero.reaches(c.x, c.y, c.z)) continue;
-      hitAny = true;
-      this.sparks(c.x, c.y - 50);
-      if (c.hit(hero.facing)) this.breakCrate(c);
+  private updateBag(): void {
+    this.bagText.setText(`${this.gifts.length}/${this.difficulty.giftGoal}`);
+    this.bagText.setVisible(this.phase === 'build');
+    this.registry.set('gifts', this.gifts.length);
+  }
+
+  // ---------- Botón de acción ----------
+
+  nearLever(h: Hero): boolean {
+    return Math.abs(h.x - this.level.lever.x) < 110 && Math.abs(h.y - (this.level.lever.y + 30)) < 60 && h.z < 60;
+  }
+
+  resolveAction(hero: Hero): void {
+    if (hero.carrying >= 0) {
+      playSfx(this, 'throw');
+      this.projectiles.push(new Projectile(this, hero.x + hero.facing * 70, hero.y, hero.z + 120, hero.facing * PLAYER.giftThrowSpeed, 'gift', hero.carrying));
+      hero.carrying = -1;
+      return;
     }
-    for (const m of this.monkeys) {
-      if (!m.alive || !hero.reaches(m.x, m.y, m.z)) continue;
-      hitAny = true;
-      this.sparks(m.x, m.y - 110);
-      if (m.hit(hero.facing)) this.monkeyDown(m);
+    // La palanca solo si la máquina está libre; si no, bola de nieve (ningún toque queda en el vacío)
+    if (this.nearLever(hero) && this.canPull()) {
+      this.pullLever();
+      return;
     }
-    if (this.crab && this.crab.alive && hero.reaches(this.crab.x, this.crab.y, 0, Crab.HALF_W - 40, Crab.HALF_D)) {
-      hitAny = true;
-      if (this.crab.hit()) this.sparks(hero.x + hero.facing * 120, hero.y - 120);
-      else this.sparks(hero.x + hero.facing * 120, hero.y - 120, 0x9aa5b1); // ¡clanc! (mientras embiste)
-    }
-    if (hitAny) {
-      playSfx(this, 'hit');
-      this.cameras.main.shake(80, 0.004);
+    playSfx(this, 'snowball');
+    this.projectiles.push(new Projectile(this, hero.x + hero.facing * 70, hero.y, hero.z + 110, hero.facing * PLAYER.snowballSpeed, 'snowball'));
+  }
+
+  canPull(): boolean {
+    if (this.phase !== 'build' && this.phase !== 'boss') return false;
+    if (this.machineT > 0) return false;
+    // En la pelea con el jefe, máximo 2 regalos esperando en el piso
+    return !(this.phase === 'boss' && this.pickups.length >= 2);
+  }
+
+  pullLever(): void {
+    this.machineT = this.difficulty.productionTime;
+    playSfx(this, 'lever');
+    playSfx(this, 'machine');
+    this.leverImg.setTexture('lever-down');
+    this.machineImg.setTexture('machine-on');
+    this.tweens.add({ targets: this.machineImg, scaleY: 1.04, scaleX: 0.98, duration: 120, yoyo: true, repeat: Math.ceil(this.machineT / 0.24) });
+  }
+
+  private popGift(): void {
+    this.leverImg.setTexture('lever-up');
+    this.machineImg.setTexture('machine').setScale(1);
+    playSfx(this, 'giftPop');
+    const color = Phaser.Math.Between(0, GIFT_COLORS.length - 1);
+    const c = this.level.chute;
+    if (this.phase === 'build') {
+      // Sale por el tobogán y salta a la bolsa
+      const g = this.add.image(c.x, c.y, `gift-${color}`).setDepth(3000);
+      const b = this.level.bag;
+      this.tweens.add({ targets: g, x: b.x, duration: 500, ease: 'Linear' });
+      this.tweens.add({
+        targets: g, y: c.y - 120, duration: 250, ease: 'Quad.out', yoyo: true,
+        onComplete: () => {
+          g.destroy();
+          this.addGiftToBag(color);
+          this.addStars(1);
+        },
+      });
+    } else if (this.phase === 'boss') {
+      // Cae al piso para que lo agarren y se lo tiren al jefe
+      const p = new Pickup(this, c.x + 70, GROUND_TOP + 120, color);
+      p.sprite.y -= 120;
+      this.tweens.add({ targets: p.sprite, y: p.sprite.y + 120, duration: 400, ease: 'Bounce.out' });
+      this.pickups.push(p);
     }
   }
 
-  private sparks(x: number, y: number, tint = 0xffd23f): void {
-    const p = this.add.particles(x, y, 'spark', {
-      speed: { min: 120, max: 320 }, lifespan: 320, scale: { start: 0.9, end: 0 }, emitting: false,
-      tint: [0xffffff, tint, 0xff8fab],
-    }).setDepth(2000);
-    p.explode(12);
-    this.time.delayedCall(400, () => p.destroy());
+  private addGiftToBag(color: number): void {
+    if (this.phase !== 'build') return;
+    this.gifts.push(color);
+    this.tweens.add({ targets: this.bagImg, scaleX: 1.12, scaleY: 0.92, duration: 100, yoyo: true });
+    this.updateBag();
+    if (this.gifts.length >= this.difficulty.giftGoal) this.startSanta();
   }
 
-  private starBurst(x: number, y: number, n = 16): void {
-    const p = this.add.particles(x, y, 'star', {
-      speed: { min: 200, max: 460 }, lifespan: 800, scale: { start: 1.1, end: 0 }, rotate: { start: 0, end: 360 },
-      gravityY: 500, emitting: false,
-    }).setDepth(2000);
-    p.explode(n);
-    this.time.delayedCall(900, () => p.destroy());
+  addStars(n: number): void {
+    playSfx(this, 'star');
+    this.registry.set('stars', (this.registry.get('stars') as number) + n);
   }
 
   // Estrellas que vuelan al contador de arriba
   private flyStars(x: number, y: number, n: number): void {
-    const cam = this.cameras.main;
     for (let i = 0; i < n; i++) {
-      const s = this.add.image(x, y, 'star').setDepth(3000).setScale(1.2);
+      const s = this.add.image(x, y, 'star').setDepth(3500).setScale(1.2);
       this.tweens.add({
-        targets: s, x: cam.scrollX + 70, y: 150, scale: 0.6, delay: i * 110, duration: 600, ease: 'Cubic.in',
+        targets: s, x: 180, y: 100, scale: 0.6, delay: i * 90, duration: 600, ease: 'Cubic.in',
         onComplete: () => {
           s.destroy();
           this.addStars(1);
@@ -196,184 +242,177 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, MonkeyWorld, 
     }
   }
 
-  addStars(n: number): void {
-    playSfx(this, 'star');
-    this.registry.set('stars', (this.registry.get('stars') as number) + n);
+  private burst(x: number, y: number, tex = 'star', n = 14): void {
+    const p = this.add.particles(x, y, tex, {
+      speed: { min: 180, max: 420 }, lifespan: 700, scale: { start: 1, end: 0 }, rotate: { start: 0, end: 360 },
+      gravityY: 400, emitting: false,
+    }).setDepth(3500);
+    p.explode(n);
+    this.time.delayedCall(800, () => p.destroy());
   }
 
-  private breakCrate(c: Crate): void {
-    playSfx(this, 'break');
-    this.starBurst(c.x, c.y - 45);
-    this.tweens.add({ targets: c.sprite, scale: 0, angle: 360, duration: 300, onComplete: () => c.destroy() });
-    if (c.loot === 'heart') this.pickups.push(new Pickup(this, c.x, c.y, 0, 'heart'));
-    else this.flyStars(c.x, c.y - 60, 3);
+  onGiftDropped(hero: Hero): void {
+    // Se le cae el regalo al piso: se puede volver a agarrar
+    this.pickups.push(new Pickup(this, hero.x, hero.y, hero.carrying));
   }
 
-  private monkeyDown(m: Monkey): void {
-    playSfx(this, 'enemyDown');
-    this.attackers.delete(m);
-    this.starBurst(m.x, m.y - 100, 10);
-    this.flyStars(m.x, m.y - 120, 2);
+  // ---------- Gnomos ----------
+
+  stealGift(g: Gnome): number {
+    if (this.phase !== 'build' || this.gifts.length === 0) return -1;
+    const color = this.gifts.pop()!;
+    this.updateBag();
+    const t = bigText(this, this.level.bag.x, this.level.bag.y - 300, '-1', 44, '#ff4d6d').setDepth(3500);
+    this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+    this.banner('¡Se robaron un regalo!', 'small');
+    void g;
+    return color;
   }
 
-  // ---------- Monitos ----------
-
-  requestToken(m: Monkey): boolean {
-    if (this.attackers.size >= this.difficulty.maxAttackers) return false;
-    this.attackers.add(m);
-    return true;
+  recoverGift(g: Gnome): void {
+    const color = g.carrying;
+    const img = this.add.image(g.sprite.x, g.sprite.y - 200, `gift-${color}`).setDepth(3500);
+    this.tweens.add({
+      targets: img, x: this.level.bag.x, y: this.level.bag.y - 150, duration: 600, ease: 'Quad.inOut',
+      onComplete: () => {
+        img.destroy();
+        playSfx(this, 'giftPop');
+        this.addGiftToBag(color);
+      },
+    });
   }
 
-  releaseToken(m: Monkey): void {
-    this.attackers.delete(m);
+  onGnomeChasedOff(g: Gnome): void {
+    this.flyStars(g.sprite.x, g.sprite.y - 120, 1);
   }
 
-  throwBanana(m: Monkey): void {
-    playSfx(this, 'throw');
-    this.projectiles.push(new Projectile(this, m.x + m.facing * 60, m.y, 90, m.facing * this.difficulty.bananaSpeed, 'banana'));
+  private spawnGnome(): void {
+    const kind = Math.random() < this.difficulty.broomChance ? 'broom' : 'walker';
+    const y = Phaser.Math.Between(GROUND_TOP + 40, GROUND_BOTTOM - 30);
+    this.gnomes.push(new Gnome(this, this, kind, GAME_W + 80, y));
   }
 
-  throwBolt(x: number, y: number, vx: number): void {
-    for (const dy of [-60, 0, 60]) {
-      this.projectiles.push(new Projectile(this, x, Phaser.Math.Clamp(y + dy, GROUND_TOP + 20, GROUND_BOTTOM - 10), 80, vx, 'bolt'));
-    }
+  // ---------- Papá Noel ----------
+
+  private startSanta(): void {
+    this.setPhase('santa');
+    this.updateBag();
+    this.timeBonus = this.difficulty.timeBonus.find(([s]) => this.elapsed <= s)![1];
+    this.heroes.forEach((h) => {
+      h.frozen = true;
+      h.flyLevel = 0;
+    });
+    this.projectiles.forEach((p) => p.destroy());
+    this.projectiles = [];
+    const b = this.level.bag;
+    const sleigh = this.add.image(GAME_W + 400, 80, 'sleigh').setFlipX(true).setDepth(3200);
+    playSfx(this, 'bells');
+    this.banner('¡Llegó Papá Noel!', 'big');
+    this.tweens.add({
+      targets: sleigh, x: b.x - 60, y: 230, duration: 1800, ease: 'Sine.out',
+      onComplete: () => {
+        // Se lleva la bolsa
+        this.tweens.add({ targets: this.bagImg, y: 230, scale: 0.4, alpha: 0, duration: 500 });
+        this.time.delayedCall(500, () => this.christmasMagic(b.x, b.y - 80));
+        this.time.delayedCall(1700, () => {
+          playSfx(this, 'bells');
+          this.tweens.add({
+            targets: sleigh, x: -500, y: -40, duration: 1800, ease: 'Sine.in',
+            onComplete: () => {
+              sleigh.destroy();
+              this.startBoss();
+            },
+          });
+        });
+      },
+    });
   }
 
-  private startWave(w: WaveData): void {
-    this.activeWave = w;
-    this.lock = [w.lockX, w.lockX + GAME_W];
-    this.cameras.main.setBounds(w.lockX, 0, GAME_W, GAME_H);
-    this.banner('¡Cuidado, monitos!', 'small');
-    const n = Math.max(1, Math.ceil(w.spawns.length * this.difficulty.waveScale));
-    const spawns = w.spawns.slice(0, n);
-    this.pendingSpawns = spawns.length;
-    for (const s of spawns) {
-      this.time.delayedCall(s.delay * 1000 + 400, () => {
-        const x = s.side === 'right' ? w.lockX + GAME_W + 80 : w.lockX - 80;
-        const y = Phaser.Math.Between(GROUND_TOP + 50, GROUND_BOTTOM - 40);
-        this.monkeys.push(new Monkey(this, this, s.kind, x, y));
-        this.pendingSpawns--;
+  // La magia navideña convierte a todos los gnomos en muñecos de nieve
+  private christmasMagic(x: number, y: number): void {
+    playSfx(this, 'magic');
+    this.banner('¡Jo, jo, jo! ¡Gracias, duendes!', 'small');
+    const ring = this.add.circle(x, y, 20, 0xffffff, 0).setStrokeStyle(16, 0xfff3a0, 0.9).setDepth(3400);
+    this.tweens.add({ targets: ring, radius: 1400, alpha: 0, duration: 1100, onComplete: () => ring.destroy() });
+    this.burst(x, y, 'star', 30);
+    for (const g of this.gnomes) {
+      if (!g.active) continue;
+      const delay = Math.abs(g.x - x) * 0.7;
+      this.time.delayedCall(delay, () => {
+        this.burst(g.sprite.x, g.sprite.y - 100, 'snowflake', 18);
+        g.toSnowman();
       });
     }
-  }
-
-  private checkWave(): void {
-    if (!this.activeWave || this.pendingSpawns > 0) return;
-    if (this.monkeys.some((m) => m.alive)) return;
-    this.activeWave = null;
-    this.lock = null;
-    this.cameras.main.setBounds(0, 0, this.data_.worldW, GAME_H);
-    this.banner('¡Muy bien! ¡Seguí!', 'small');
-    playSfx(this, 'checkpoint');
-    this.arrow.setVisible(true);
-    this.time.delayedCall(3500, () => this.arrow.setVisible(false));
   }
 
   // ---------- Jefe ----------
 
   private startBoss(): void {
-    this.bossStarted = true;
-    const b = this.data_.boss;
-    this.lock = [b.arenaMin, b.arenaMax];
-    this.cameras.main.setBounds(b.arenaMin, 0, b.arenaMax - b.arenaMin, GAME_H);
-    this.hero.frozen = true;
-    this.hero.flyLevel = 0;
-    this.hero.z = 0;
-    const crab = new Crab(this, this, b.arenaMax - 300, 560);
-    crab.z = 700;
-    crab.syncVisual();
-    this.crab = crab;
+    this.setPhase('bossIntro');
+    const boss = new Pumpkin(this, this, 1020, 580);
+    boss.z = 700;
+    boss.syncVisual();
+    this.boss = boss;
     this.tweens.add({
-      targets: crab, z: 0, duration: 700, ease: 'Quad.in', delay: 400,
-      onUpdate: () => crab.syncVisual(),
+      targets: boss, z: 0, duration: 700, ease: 'Quad.in', delay: 300,
+      onUpdate: () => boss.syncVisual(),
       onComplete: () => {
         playSfx(this, 'bossCrash');
         this.cameras.main.shake(500, 0.02);
-        this.starBurst(crab.x, crab.y - 20, 12);
+        this.burst(boss.x, boss.y - 20, 'snowflake', 30);
         this.time.delayedCall(300, () => {
           playSfx(this, 'bossRoar');
-          this.banner(b.name, 'boss', b.tip);
+          this.banner(this.level.boss.name, 'boss', this.level.boss.tip);
         });
         this.time.delayedCall(2600, () => {
-          this.hero.frozen = false;
-          crab.startFight();
-          this.registry.set('boss', { name: b.name.replace(/[¡!]/g, ''), hp: crab.hp, max: crab.maxHp });
+          this.heroes.forEach((h) => (h.frozen = false));
+          boss.startFight();
+          this.setPhase('boss');
+          this.registry.set('boss', { name: this.bossName(), hp: boss.hp, max: boss.maxHp });
         });
       },
     });
+  }
+
+  private bossName(): string {
+    return this.level.boss.name.replace(/[¡!]/g, '');
+  }
+
+  spitSeeds(x: number, y: number, vx: number): void {
+    for (const dy of [-60, 0, 60]) {
+      this.projectiles.push(new Projectile(this, x, Phaser.Math.Clamp(y + dy, GROUND_TOP + 20, GROUND_BOTTOM - 10), 90, vx, 'seed'));
+    }
   }
 
   onBossHit(hp: number, max: number): void {
-    this.registry.set('boss', { name: this.data_.boss.name.replace(/[¡!]/g, ''), hp: Math.max(0, hp), max });
+    this.registry.set('boss', { name: this.bossName(), hp: Math.max(0, hp), max });
   }
 
   onBossDefeated(): void {
-    const crab = this.crab!;
-    this.won = true;
-    this.hero.invuln = 99;
+    const boss = this.boss!;
+    this.setPhase('won');
+    this.heroes.forEach((h) => (h.invuln = 99));
     this.projectiles.forEach((p) => p.destroy());
     this.projectiles = [];
-    playSfx(this, 'bossCrash');
-    this.cameras.main.shake(700, 0.015);
-    for (let i = 0; i < 5; i++) {
-      this.time.delayedCall(i * 220, () => this.starBurst(crab.x + Phaser.Math.Between(-140, 140), crab.y - Phaser.Math.Between(40, 200), 14));
+    this.pickups.forEach((p) => p.destroy());
+    this.pickups = [];
+    this.cameras.main.flash(300, 255, 255, 255);
+    for (let i = 0; i < 4; i++) {
+      this.time.delayedCall(i * 250, () => this.burst(boss.x + Phaser.Math.Between(-140, 140), boss.y - Phaser.Math.Between(80, 320), 'star', 14));
     }
-    this.tweens.add({ targets: crab.sprite, alpha: 0, scale: 0.2, angle: 30, duration: 1200, delay: 300 });
-    this.tweens.add({ targets: crab.shadow, alpha: 0, duration: 1200, delay: 300 });
-    this.flyStars(crab.x, crab.y - 150, 10);
-    this.time.delayedCall(1800, () => {
+    // Lucecitas que titilan en el árbol
+    for (let i = 0; i < 10; i++) {
+      const s = this.add.image(boss.x + Phaser.Math.Between(-130, 130), boss.y - Phaser.Math.Between(60, 330), 'spark')
+        .setDepth(boss.sprite.depth + 1).setScale(0.6).setTint([0xffd23f, 0xff4d6d, 0x3fa9f5][i % 3]);
+      this.tweens.add({ targets: s, alpha: 0.1, duration: 300 + i * 40, yoyo: true, repeat: -1 });
+    }
+    this.flyStars(boss.x, boss.y - 200, 10);
+    this.time.delayedCall(2000, () => {
       this.registry.set('boss', null);
       playSfx(this, 'win');
-      this.hero.frozen = true;
-      this.game.events.emit('victory', this.registry.get('stars'));
-    });
-  }
-
-  // ---------- Vidas ----------
-
-  onHeroDown(hero: Hero): void {
-    hero.frozen = true;
-    playSfx(this, 'loseLife');
-    this.tweens.add({ targets: hero.sprite, angle: 360 * 2, scale: 0.6, alpha: 0.3, duration: 900 });
-    this.lives -= 1;
-    if (this.lives <= 0) {
-      // Castigo suave: nunca se reinicia todo. Se recargan las vidas y se sigue desde la bandera.
-      this.lives = this.difficulty.lives;
-      this.banner('¡Otra vez! ¡Vos podés!', 'big');
-    } else {
-      this.banner('¡Perdiste una vida!', 'big');
-    }
-    this.registry.set('lives', this.lives);
-    this.time.delayedCall(1600, () => {
-      this.projectiles.forEach((p) => p.destroy());
-      this.projectiles = [];
-      let x = this.checkpointX;
-      if (this.crab && this.crab.alive) x = this.arenaMin + 200;
-      else if (this.lock) x = this.lock[0] + 200;
-      hero.respawn(x, 560);
-      this.cameras.main.flash(250, 255, 255, 255);
-    });
-  }
-
-  private fallInPit(pitX: number): void {
-    const hero = this.hero;
-    hero.frozen = true;
-    playSfx(this, 'fall');
-    this.tweens.add({ targets: hero, z: -140, duration: 600, ease: 'Quad.in' });
-    this.tweens.add({
-      targets: hero.sprite, scale: 0.3, alpha: 0, duration: 600,
-      onComplete: () => {
-        hero.hearts -= 1;
-        if (hero.hearts <= 0) {
-          hero.hearts = 0;
-          this.onHeroDown(hero);
-          return;
-        }
-        const hearts = hero.hearts;
-        hero.respawn(pitX - 90, hero.y);
-        hero.hearts = hearts;
-        playSfx(this, 'hurt');
-      },
+      this.heroes.forEach((h) => (h.frozen = true));
+      this.registry.set('stars', (this.registry.get('stars') as number) + this.timeBonus);
+      this.game.events.emit('victory', { stars: this.registry.get('stars'), time: this.elapsed, bonus: this.timeBonus });
     });
   }
 
@@ -381,61 +420,99 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, MonkeyWorld, 
 
   update(_t: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 0.05);
-    const hero = this.hero;
-    hero.update(dt, this.controls.read());
+    const frame = this.controls.read();
+    for (const h of this.heroes) h.update(dt, frame);
 
-    if (!hero.frozen && !this.won) {
-      // Pozos: solo te caés si estás en el piso
-      if (hero.onGround) {
-        const pit = this.data_.pits.find((p) => hero.x > p.x + 20 && hero.x < p.x + p.w - 20);
-        if (pit) this.fallInPit(pit.x);
+    // Máquina
+    if (this.machineT > 0) {
+      this.machineT -= dt;
+      if (this.machineT <= 0) {
+        this.machineT = 0;
+        this.popGift();
       }
-      // Banderas
-      for (const f of this.flags) {
-        if (!f.on && hero.x > f.x) {
-          f.on = true;
-          f.img.setTexture('flag-on');
-          this.checkpointX = f.x;
-          playSfx(this, 'checkpoint');
-          this.banner('¡Bandera!', 'small');
-          this.tweens.add({ targets: f.img, scaleY: 1.2, duration: 120, yoyo: true });
-        }
-      }
-      // Oleadas y jefe
-      const w = this.data_.waves[this.waveIndex];
-      if (!this.activeWave && w && hero.x > w.trigger) {
-        this.waveIndex++;
-        this.startWave(w);
-      }
-      if (!this.activeWave && !this.bossStarted && hero.x > this.data_.boss.trigger) this.startBoss();
     }
+    this.progress.clear();
+    if (this.machineT > 0) {
+      const k = 1 - this.machineT / this.difficulty.productionTime;
+      const px = this.level.machine.x + 40;
+      const py = GROUND_TOP - 330;
+      this.progress.fillStyle(0x2b1a5a, 0.7);
+      this.progress.fillRoundedRect(px - 4, py - 4, 228, 28, 12);
+      this.progress.fillStyle(0xffd23f, 1);
+      this.progress.fillRoundedRect(px, py, Math.max(20, 220 * k), 20, 10);
+    }
+    this.leverHint.setVisible(this.canPull() && this.heroes.some((h) => this.nearLever(h) && h.carrying < 0));
 
-    for (const m of this.monkeys) m.update(dt);
-    this.monkeys = this.monkeys.filter((m) => m.alive || m.sprite.active);
-    this.checkWave();
-    this.crab?.update(dt);
+    // Gnomos
+    if (this.phase === 'build') {
+      this.elapsed += dt;
+      this.registry.set('time', this.elapsed);
+      this.spawnT -= dt;
+      const active = this.gnomes.filter((g) => g.active).length;
+      if (this.spawnT <= 0 && active < this.difficulty.maxGnomes) {
+        this.spawnGnome();
+        this.spawnT = this.difficulty.spawnEvery * Phaser.Math.FloatBetween(0.8, 1.2);
+      }
+      for (const g of this.gnomes) g.update(dt);
+    }
+    this.gnomes = this.gnomes.filter((g) => g.state !== 'gone');
+    this.boss?.update(dt);
 
+    // Proyectiles
     for (const p of this.projectiles) {
       p.update(dt);
-      const hit = Math.abs(p.x - hero.x) < 50 && Math.abs(p.y - hero.y) < 40 && hero.z < 110;
-      if (hit && hero.takeDamage(p.x)) p.alive = false;
-      if (p.traveled > 1100) p.alive = false;
+      if (p.friendly) this.checkFriendlyHit(p);
+      else {
+        for (const h of this.heroes) {
+          if (Math.abs(p.x - h.x) < 50 && Math.abs(p.y - h.y) < 40 && h.z < 120 && h.stun(p.x)) p.alive = false;
+        }
+      }
+      if (p.traveled > 1400 || p.x < -100 || p.x > GAME_W + 100) p.alive = false;
       if (!p.alive) p.destroy();
     }
     this.projectiles = this.projectiles.filter((p) => p.alive);
 
+    // Agarrar regalos del piso
     for (const pk of this.pickups) {
-      if (!pk.alive || !pk.touches(hero.x, hero.y, hero.z)) continue;
-      pk.alive = false;
-      if (pk.kind === 'star') {
-        this.addStars(1);
-        this.sparks(pk.x, pk.y - pk.z - 20);
-      } else {
-        hero.heal(1);
-        playSfx(this, 'heart');
+      for (const h of this.heroes) {
+        if (!pk.alive || h.carrying >= 0 || h.dizzy || !pk.touches(h.x, h.y, h.z)) continue;
+        pk.alive = false;
+        h.carrying = pk.color;
+        playSfx(this, 'giftPop');
+        pk.destroy();
       }
-      this.tweens.add({ targets: pk.sprite, scale: 0, y: pk.sprite.y - 60, duration: 250, onComplete: () => pk.destroy() });
     }
     this.pickups = this.pickups.filter((p) => p.alive);
+  }
+
+  private checkFriendlyHit(p: Projectile): void {
+    if (p.kind === 'snowball') {
+      for (const g of this.gnomes) {
+        if (!g.active) continue;
+        if (Math.abs(p.x - g.x) < 60 && Math.abs(p.y - g.y) < 50 && Math.abs(p.z - (g.z + 80)) < 100) {
+          g.hitBySnowball(Math.sign(p.vx));
+          this.splat(p);
+          return;
+        }
+      }
+    }
+    const b = this.boss;
+    if (b && b.alive && b.state !== 'intro' && Math.abs(p.x - b.x) < Pumpkin.HALF_W && Math.abs(p.y - b.y) < Pumpkin.HALF_D + 30 && p.z < Pumpkin.HEIGHT) {
+      if (p.kind === 'gift' && b.hit()) {
+        playSfx(this, 'hit');
+        this.burst(p.x, p.y - p.z, 'star', 12);
+        this.cameras.main.shake(100, 0.006);
+      } else {
+        this.splat(p);
+        if (p.kind === 'snowball') this.banner('¡Con regalos!', 'small');
+      }
+      p.alive = false;
+    }
+  }
+
+  private splat(p: Projectile): void {
+    playSfx(this, 'splat');
+    this.burst(p.x, p.y - p.z, 'snowflake', 10);
+    p.alive = false;
   }
 }

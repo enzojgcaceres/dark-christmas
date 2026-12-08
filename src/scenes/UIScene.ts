@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W } from '../config';
-import { touchState } from '../input/controls';
+import { touchState, touchTaps } from '../input/controls';
 import { bigText, button } from './ui';
 import type { BannerKind, LevelScene } from './LevelScene';
 import { playSfx } from '../audio/sfx';
@@ -22,9 +22,10 @@ export class UIScene extends Phaser.Scene {
   buttons: TouchButton[] = [];
   bannerText = '';
   victoryShown = false;
-  private hearts: Phaser.GameObjects.Image[] = [];
   private starsText!: Phaser.GameObjects.Text;
-  private livesText!: Phaser.GameObjects.Text;
+  private giftsText!: Phaser.GameObjects.Text;
+  private timeText!: Phaser.GameObjects.Text;
+  private giftsGroup: Phaser.GameObjects.GameObject[] = [];
   private flyBar!: Phaser.GameObjects.Graphics;
   private bossBar!: Phaser.GameObjects.Graphics;
   private bossName!: Phaser.GameObjects.Text;
@@ -38,17 +39,20 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.hearts = [];
     this.buttons = [];
     this.victoryShown = false;
     this.bannerText = '';
-    const level = this.scene.get('Level') as LevelScene;
-    for (let i = 0; i < level.difficulty.hearts; i++) this.hearts.push(this.add.image(46 + i * 48, 44, 'heart'));
 
-    this.add.image(54, 104, 'akira-head').setScale(0.36);
-    this.livesText = bigText(this, 104, 106, `x${this.registry.get('lives')}`, 30);
-    const starIcon = this.add.image(170, 104, 'star').setScale(1.3);
-    this.starsText = bigText(this, 230, 106, String(this.registry.get('stars') ?? 0), 36, '#ffd23f');
+    // Regalos en la bolsa, reloj y estrellas
+    const giftIcon = this.add.image(46, 46, 'gift-0').setScale(0.9);
+    this.giftsText = bigText(this, 150, 48, '', 40, '#ffffff');
+    const clock = this.add.image(250, 46, 'clock');
+    this.timeText = bigText(this, 320, 48, '0:00', 34);
+    this.giftsGroup = [giftIcon, this.giftsText, clock, this.timeText];
+    const starIcon = this.add.image(46, 104, 'star').setScale(1.3);
+    this.starsText = bigText(this, 106, 106, String(this.registry.get('stars') ?? 0), 36, '#ffd23f');
+    const setGifts = () => this.giftsText.setText(`${this.registry.get('gifts')}/${this.registry.get('goal')}`);
+    setGifts();
 
     const on = (event: string, fn: (...args: never[]) => void, emitter: Phaser.Events.EventEmitter) => {
       emitter.on(event, fn);
@@ -58,9 +62,17 @@ export class UIScene extends Phaser.Scene {
       this.starsText.setText(String(v));
       this.tweens.add({ targets: [starIcon, this.starsText], scale: 1.4, duration: 90, yoyo: true });
     }, this.registry.events);
-    on('changedata-lives', (_p: unknown, v: number) => this.livesText.setText(`x${v}`), this.registry.events);
+    on('changedata-gifts', () => {
+      setGifts();
+      this.tweens.add({ targets: [giftIcon, this.giftsText], scale: 1.25, duration: 90, yoyo: true });
+    }, this.registry.events);
+    on('changedata-time', (_p: unknown, v: number) => {
+      const s = Math.floor(v);
+      this.timeText.setText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+    }, this.registry.events);
+    on('changedata-phase', (_p: unknown, v: string) => this.giftsGroup.forEach((o) => (o as Phaser.GameObjects.Image).setVisible(v === 'build')), this.registry.events);
     on('banner', (text: string, kind: BannerKind, sub: string) => this.showBanner(text, kind, sub), this.game.events);
-    on('victory', (stars: number) => this.showVictory(stars), this.game.events);
+    on('victory', (r: { stars: number; time: number; bonus: number }) => this.showVictory(r), this.game.events);
     this.events.once('shutdown', () => {
       this.offs.forEach((f) => f());
       this.offs = [];
@@ -93,16 +105,18 @@ export class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: parts, alpha: 0, duration: 300, delay: stay, onComplete: () => parts.forEach((p) => p.destroy()) });
   }
 
-  private showVictory(stars: number): void {
+  private showVictory(r: { stars: number; time: number; bonus: number }): void {
     this.victoryShown = true;
     const panel = this.add.graphics().setDepth(200);
-    panel.fillStyle(0x2b1a5a, 0.75);
-    panel.fillRoundedRect(240, 120, 800, 480, 40);
-    const title = bigText(this, GAME_W / 2, 210, '¡GANASTE EL NIVEL 1!', 64, '#ffd23f').setDepth(201);
+    panel.fillStyle(0x2b1a5a, 0.78);
+    panel.fillRoundedRect(240, 110, 800, 500, 40);
+    const title = bigText(this, GAME_W / 2, 190, '¡GANASTE EL NIVEL 1!', 64, '#ffd23f').setDepth(201);
     this.tweens.add({ targets: title, scale: 1.08, duration: 500, yoyo: true, repeat: -1 });
-    this.add.image(GAME_W / 2 - 90, 330, 'star').setScale(2.4).setDepth(201);
-    bigText(this, GAME_W / 2 + 40, 334, `${stars}`, 72, '#ffd23f').setDepth(201);
-    bigText(this, GAME_W / 2, 410, '¡Salvaste la ciudad!', 36).setDepth(201);
+    this.add.image(GAME_W / 2 - 90, 300, 'star').setScale(2.4).setDepth(201);
+    bigText(this, GAME_W / 2 + 40, 304, `${r.stars}`, 72, '#ffd23f').setDepth(201);
+    const s = Math.floor(r.time);
+    bigText(this, GAME_W / 2, 380, `Tiempo ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}  ·  premio +${r.bonus} estrellas`, 30).setDepth(201);
+    bigText(this, GAME_W / 2, 430, '¡Salvaste la Navidad!', 36).setDepth(201);
     const again = () => {
       playSfx(this, 'click');
       this.scene.stop('UI');
@@ -113,8 +127,8 @@ export class UIScene extends Phaser.Scene {
       this.scene.stop('Level');
       this.scene.start('Title');
     };
-    button(this, GAME_W / 2 - 190, 515, 340, 90, 'Otra vez', 0x66bb6a, again).setDepth(202).setName('btn-again');
-    button(this, GAME_W / 2 + 190, 515, 340, 90, 'Menú', 0xff8a3d, menu).setDepth(202).setName('btn-menu');
+    button(this, GAME_W / 2 - 190, 530, 340, 90, 'Otra vez', 0x66bb6a, again).setDepth(202).setName('btn-again');
+    button(this, GAME_W / 2 + 190, 530, 340, 90, 'Menú', 0xff8a3d, menu).setDepth(202).setName('btn-menu');
   }
 
   // ---------- Controles táctiles ----------
@@ -153,10 +167,14 @@ export class UIScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 1);
     const s = r / 60;
     if (action === 'attack') {
-      g.fillRoundedRect(-26 * s, -20 * s, 46 * s, 40 * s, 12 * s);
-      g.fillRoundedRect(-36 * s, -8 * s, 16 * s, 26 * s, 6 * s);
+      // Regalo: palanca, bola de nieve o tirar regalo
+      g.fillRoundedRect(-26 * s, -18 * s, 52 * s, 44 * s, 8 * s);
       g.fillStyle(color, 1);
-      for (let i = 0; i < 3; i++) g.fillRect((-14 + i * 12) * s, -20 * s, 2.5 * s, 16 * s);
+      g.fillRect(-4 * s, -18 * s, 8 * s, 44 * s);
+      g.fillRect(-26 * s, 0, 52 * s, 8 * s);
+      g.fillStyle(0xffffff, 1);
+      g.fillEllipse(-11 * s, -24 * s, 20 * s, 12 * s);
+      g.fillEllipse(11 * s, -24 * s, 20 * s, 12 * s);
     } else if (action === 'jump') {
       g.fillTriangle(0, -30 * s, -26 * s, 4 * s, 26 * s, 4 * s);
       g.fillRect(-10 * s, 2 * s, 20 * s, 26 * s);
@@ -185,6 +203,7 @@ export class UIScene extends Phaser.Scene {
     if (b) {
       b.pointerId = p.id;
       touchState[b.action] = true;
+      touchTaps[b.action] = true;
       b.gfx.setScale(0.9).setAlpha(1);
       return;
     }
@@ -230,7 +249,6 @@ export class UIScene extends Phaser.Scene {
     const level = this.scene.get('Level') as LevelScene;
     const hero = level.hero;
     if (!hero) return;
-    this.hearts.forEach((h, i) => h.setTexture(i < hero.hearts ? 'heart' : 'heart-empty'));
 
     // Medidor de vuelo con las dos alturas marcadas
     const g = this.flyBar;

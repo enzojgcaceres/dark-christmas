@@ -5,7 +5,8 @@ import Phaser from 'phaser';
 // y se va a usar ese en lugar del sintetizado.
 export type SfxName =
   | 'punch' | 'hit' | 'jump' | 'fly' | 'flyHigh' | 'land' | 'dash' | 'star' | 'break' | 'click'
-  | 'hurt' | 'loseLife' | 'enemyDown' | 'throw' | 'checkpoint' | 'fall' | 'alert' | 'bossRoar' | 'bossCrash' | 'win' | 'heart';
+  | 'hurt' | 'loseLife' | 'enemyDown' | 'throw' | 'checkpoint' | 'fall' | 'alert' | 'bossRoar' | 'bossCrash' | 'win' | 'heart'
+  | 'lever' | 'machine' | 'giftPop' | 'snowball' | 'splat' | 'steal' | 'bells' | 'magic' | 'tree' | 'buzz';
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -89,6 +90,16 @@ const SYNTH: Record<SfxName, () => void> = {
   bossCrash: () => { noise(0.4, 0.35, 200); tone('square', 120, 40, 0.4, 0.15); },
   win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('square', f, f, 0.16, 0.1, i * 0.13)),
   heart: () => [784, 988, 1175].forEach((f, i) => tone('sine', f, f, 0.12, 0.15, i * 0.08)),
+  lever: () => { tone('square', 200, 120, 0.08, 0.12); noise(0.06, 0.15, 3000); },
+  machine: () => [0, 0.15, 0.3, 0.45].forEach((d) => tone('square', 260, 200, 0.08, 0.06, d)),
+  giftPop: () => { tone('sine', 500, 1200, 0.15, 0.15); tone('triangle', 1500, 1500, 0.1, 0.1, 0.12); },
+  snowball: () => noise(0.12, 0.12, 1800),
+  splat: () => { noise(0.15, 0.2, 700); tone('sine', 300, 150, 0.1, 0.1); },
+  steal: () => [700, 600, 500].forEach((f, i) => tone('square', f, f, 0.08, 0.08, i * 0.08)),
+  bells: () => [1568, 1319, 1568, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, f, 0.2, 0.1, i * 0.12)),
+  magic: () => [523, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, f, 0.25, 0.12, i * 0.06)),
+  tree: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.3, 0.12, i * 0.1)),
+  buzz: () => tone('square', 120, 110, 0.15, 0.06),
 };
 
 export function playSfx(scene: Phaser.Scene, name: SfxName): void {

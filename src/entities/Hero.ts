@@ -9,32 +9,37 @@ export interface HeroWorld {
   difficulty: DifficultySettings;
   minX(): number;
   maxX(): number;
-  // Lo llama el héroe en el momento justo del golpe.
-  resolveHit(hero: Hero): void;
-  // Se quedó sin corazones.
-  onHeroDown(hero: Hero): void;
+  // Botón de acción: palanca, bola de nieve o tirar un regalo (según dónde esté).
+  resolveAction(hero: Hero): void;
+  // Un gnomo lo mareó mientras llevaba un regalo.
+  onGiftDropped(hero: Hero): void;
 }
 
+// Superduende: camina, salta, vuela en dos alturas, embiste y usa el botón de acción.
+// No pierde vidas: si un gnomo le pega, queda mareado un ratito.
 export class Hero extends Actor {
   facing = 1;
   vz = 0;
   flyLevel = 0; // 0 = en el piso, 1 = vuelo bajo, 2 = vuelo alto
   fuel = 1; // medidor de vuelo 0..1
-  attackT = 0;
+  actionT = 0;
   dashT = 0;
-  hearts: number;
+  dizzyT = 0;
   invuln = 0;
-  hurtT = 0;
-  frozen = false; // durante escenas (intro del jefe, perder una vida)
+  carrying = -1; // color del regalo que lleva arriba de la cabeza (-1 = nada)
+  frozen = false; // durante escenas (Papá Noel, presentación del jefe)
   private knockVx = 0;
-  private hitDone = true;
+  private actionDone = true;
   private dashCd = 0;
   private walkT = 0;
   private wasAir = false;
+  private carryImg: Phaser.GameObjects.Image;
+  private dizzyStars: Phaser.GameObjects.Image[] = [];
 
   constructor(scene: Phaser.Scene, private world: HeroWorld, readonly key: string, x: number, y: number) {
     super(scene, x, y, `${key}-idle`, 1.1);
-    this.hearts = world.difficulty.hearts;
+    this.carryImg = scene.add.image(x, y, 'gift-0').setVisible(false);
+    for (let i = 0; i < 3; i++) this.dizzyStars.push(scene.add.image(x, y, 'dizzy-star').setVisible(false));
     this.syncVisual();
   }
 
@@ -46,46 +51,26 @@ export class Hero extends Actor {
     return this.z <= 0 && !this.flying;
   }
 
-  // Zona del golpe: adelante del héroe, a una profundidad parecida y altura parecida.
-  // halfW / halfD agrandan la zona para blancos grandes (jefes).
-  reaches(tx: number, ty: number, tz: number, halfW = 0, halfD = 0): boolean {
-    const dx = (tx - this.x) * this.facing;
-    const zTol = this.flyLevel === 1 ? 170 : 90;
-    return dx > -20 - halfW && dx < PLAYER.reach + halfW && Math.abs(ty - this.y) < 55 + halfD && Math.abs(tz - this.z) < zTol;
+  get dizzy(): boolean {
+    return this.dizzyT > 0;
   }
 
-  // Devuelve true si el golpe le hizo daño.
-  takeDamage(fromX: number): boolean {
-    if (this.invuln > 0 || this.frozen || this.hearts <= 0) return false;
-    this.hearts -= 1;
-    this.invuln = this.world.difficulty.invulnTime;
-    this.hurtT = 0.35;
-    this.attackT = 0;
+  // Le pegó un gnomo o el jefe: queda mareado. Devuelve true si le afectó.
+  stun(fromX: number): boolean {
+    if (this.invuln > 0 || this.frozen) return false;
+    this.dizzyT = this.world.difficulty.dizzyTime;
+    this.invuln = this.dizzyT + 1;
+    this.actionT = 0;
     this.dashT = 0;
     this.knockVx = Math.sign(this.x - fromX || -this.facing) * 380;
+    if (this.flying) this.flyLevel = 0;
     playSfx(this.scene, 'hurt');
     this.scene.cameras.main.shake(120, 0.006);
-    if (this.hearts <= 0) this.world.onHeroDown(this);
+    if (this.carrying >= 0) {
+      this.world.onGiftDropped(this);
+      this.carrying = -1;
+    }
     return true;
-  }
-
-  heal(n = 1): void {
-    this.hearts = Math.min(this.world.difficulty.hearts, this.hearts + n);
-  }
-
-  respawn(x: number, y: number): void {
-    this.x = x;
-    this.y = y;
-    this.z = 0;
-    this.vz = 0;
-    this.flyLevel = 0;
-    this.fuel = 1;
-    this.hearts = this.world.difficulty.hearts;
-    this.invuln = 2;
-    this.hurtT = 0;
-    this.knockVx = 0;
-    this.frozen = false;
-    this.sprite.setAngle(0).setAlpha(1).setScale(1);
   }
 
   update(dt: number, inp: InputFrame): void {
@@ -93,30 +78,29 @@ export class Hero extends Actor {
     this.dashCd -= dt;
     this.invuln = Math.max(0, this.invuln - dt);
     if (this.frozen) {
-      this.syncVisual();
+      this.draw(inp, dt);
       return;
     }
 
-    const canAct = this.hurtT <= 0;
-    if (this.hurtT > 0) {
-      this.hurtT -= dt;
+    const canAct = this.dizzyT <= 0;
+    if (this.dizzyT > 0) {
+      this.dizzyT -= dt;
       this.x += this.knockVx * dt;
       this.knockVx *= 0.9;
     }
 
     // Embestida (velocidad)
-    if (canAct && inp.dashP && this.dashCd <= 0 && this.attackT <= 0) {
+    if (canAct && inp.dashP && this.dashCd <= 0 && this.actionT <= 0) {
       this.dashT = cfg.dashTime;
       this.dashCd = cfg.dashCooldown;
       if (inp.x !== 0) this.facing = Math.sign(inp.x);
       playSfx(this.scene, 'dash');
     }
 
-    // Golpe (fuerza)
-    if (canAct && inp.attackP && this.attackT <= 0 && this.dashT <= 0) {
-      this.attackT = cfg.attackTime;
-      this.hitDone = false;
-      playSfx(this.scene, 'punch');
+    // Acción (palanca / bola de nieve / tirar regalo)
+    if (canAct && inp.attackP && this.actionT <= 0 && this.dashT <= 0) {
+      this.actionT = cfg.actionTime;
+      this.actionDone = false;
     }
 
     // Movimiento
@@ -125,10 +109,10 @@ export class Hero extends Actor {
       this.x += this.facing * cfg.dashSpeed * dt;
       this.afterimage();
     } else if (canAct) {
-      const slow = this.attackT > 0 && this.onGround ? 0.35 : 1;
+      const slow = this.actionT > 0 && this.onGround ? 0.35 : 1;
       this.x += inp.x * cfg.speedX * slow * dt;
       this.y += inp.y * cfg.speedY * slow * dt;
-      if (inp.x !== 0 && this.attackT <= 0) this.facing = Math.sign(inp.x);
+      if (inp.x !== 0 && this.actionT <= 0) this.facing = Math.sign(inp.x);
     }
     this.x = Phaser.Math.Clamp(this.x, this.world.minX() + 50, this.world.maxX() - 50);
     this.y = Phaser.Math.Clamp(this.y, GROUND_TOP + 14, GROUND_BOTTOM - 10);
@@ -171,20 +155,22 @@ export class Hero extends Actor {
     if (this.wasAir && !inAir) playSfx(this.scene, 'land');
     this.wasAir = inAir;
 
-    // Momento del impacto del golpe
-    if (this.attackT > 0) {
-      this.attackT -= dt;
-      if (!this.hitDone && this.attackT < cfg.attackTime - 0.06) {
-        this.hitDone = true;
-        this.world.resolveHit(this);
+    if (this.actionT > 0) {
+      this.actionT -= dt;
+      if (!this.actionDone && this.actionT < cfg.actionTime - 0.06) {
+        this.actionDone = true;
+        this.world.resolveAction(this);
       }
     }
+    this.draw(inp, dt);
+  }
 
-    // Dibujo
-    const moving = inp.x !== 0 || inp.y !== 0;
+  private draw(inp: InputFrame, dt: number): void {
+    const moving = !this.frozen && (inp.x !== 0 || inp.y !== 0);
     let pose: HeroPose = 'idle';
-    if (this.hurtT > 0) pose = 'hurt';
-    else if (this.attackT > 0) pose = 'punch';
+    if (this.dizzyT > 0) pose = 'hurt';
+    else if (this.actionT > 0) pose = 'action';
+    else if (this.carrying >= 0) pose = 'carry';
     else if (this.flying) pose = 'fly';
     else if (this.z > 0) pose = 'jump';
     else if (moving) {
@@ -194,9 +180,24 @@ export class Hero extends Actor {
     this.sprite.setTexture(`${this.key}-${pose}`);
     this.sprite.setFlipX(this.facing < 0);
     this.sprite.setAngle(this.flying && pose === 'fly' ? this.facing * 10 : 0);
-    this.sprite.setAlpha(this.invuln > 0 && Math.floor(this.invuln * 12) % 2 === 0 ? 0.35 : 1);
+    const blink = this.invuln > 0 && this.invuln < 10 && this.dizzyT <= 0 && !this.frozen;
+    this.sprite.setAlpha(blink && Math.floor(this.invuln * 12) % 2 === 0 ? 0.4 : 1);
     const bob = this.flying ? Math.sin(this.scene.time.now / 200) * 6 : 0;
     this.syncVisual(bob);
+
+    // Regalo arriba de la cabeza
+    this.carryImg.setVisible(this.carrying >= 0);
+    if (this.carrying >= 0) {
+      this.carryImg.setTexture(`gift-${this.carrying}`).setPosition(this.sprite.x, this.sprite.y - 270).setDepth(this.sprite.depth + 1);
+    }
+    // Estrellitas de mareo
+    this.dizzyStars.forEach((s, i) => {
+      s.setVisible(this.dizzyT > 0);
+      if (this.dizzyT > 0) {
+        const a = this.scene.time.now / 200 + (i * Math.PI * 2) / 3;
+        s.setPosition(this.sprite.x + Math.cos(a) * 60, this.sprite.y - 250 + Math.sin(a) * 14).setDepth(this.sprite.depth + 1);
+      }
+    });
   }
 
   private afterimage(): void {
