@@ -4,13 +4,19 @@ import { Controls } from '../input/controls';
 import { Hero, type HeroWorld } from '../entities/Hero';
 import { Alien, type AlienWorld } from '../entities/Alien';
 import { Gloton, type BossWorld } from '../entities/Gloton';
-import { Projectile } from '../entities/Projectile';
+import { Projectile, type ShotLook } from '../entities/Projectile';
 import { Pickup } from '../entities/Pickup';
-import { playSfx } from '../audio/sfx';
+import { playSfx, type SfxName } from '../audio/sfx';
 import { bigText } from './ui';
 import { LEVEL1 } from '../levels/level1';
 import type { LevelData } from '../levels/types';
-import { HERO_SHOT, ROCK_COLORS, type HeroName } from '../art/textures';
+import { ROCK_COLORS } from '../art/textures';
+
+// Lo que dispara cada héroe con el botón de acción (si no está, el rayo de energía)
+const HERO_SHOT: Record<string, { look: ShotLook; sfx: SfxName }> = {
+  akira: { look: { texture: 'shot-katana', spin: true }, sfx: 'swish' },
+  luka: { look: { texture: 'shot-flare', spin: true, trail: 'fire' }, sfx: 'flare' },
+};
 
 export type BannerKind = 'big' | 'small' | 'boss';
 export type Phase = 'build' | 'fire' | 'bossIntro' | 'boss' | 'won';
@@ -159,10 +165,10 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
       this.pullLever();
       return;
     }
-    // Cada héroe dispara a su manera (Akira tira katanas infinitas); el efecto es el mismo
-    const shot = HERO_SHOT[hero.key as HeroName];
-    playSfx(this, shot ? 'swish' : 'zap');
-    this.projectiles.push(new Projectile(this, hero.x + hero.facing * 80, hero.y, hero.z + 130, hero.facing * PLAYER.raySpeed, 'ray', 0, shot));
+    // Cada héroe dispara a su manera (Akira katanas, Luka bengalas, infinitas); el efecto es el mismo
+    const shot = HERO_SHOT[hero.key];
+    playSfx(this, shot?.sfx ?? 'zap');
+    this.projectiles.push(new Projectile(this, hero.x + hero.facing * 80, hero.y, hero.z + 130, hero.facing * PLAYER.raySpeed, 'ray', 0, shot?.look));
   }
 
   canPull(): boolean {

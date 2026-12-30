@@ -444,6 +444,22 @@ try {
   b = await hero(phone.page);
   check('Teléfono: dos toques en volar = altura 2', b.flyLevel === 2 && b.z > 200);
   await phone.page.screenshot({ path: `${SHOTS}/12-telefono-vuelo.png` });
+  // Luka tira bengalas (lejos de la palanca)
+  await phone.page.evaluate(() => Object.assign(L().hero, { x: 900, y: 640, flyLevel: 0, z: 0, actionT: 0, dizzyT: 0 }));
+  await wait(400);
+  const atk2 = await toPage(phone.page, 1130, 590);
+  await phone.page.touchscreen.tap(atk2.x, atk2.y);
+  const flare = await waitFor(phone.page, () => L().projectiles.some((p) => p.sprite.texture.key === 'shot-flare'), 2000);
+  await wait(150);
+  await phone.page.screenshot({ path: `${SHOTS}/12b-luka-bengala.png` });
+  check('Luka tira bengalas en vez de rayos', flare);
+  const pwa = await phone.page.evaluate(async () => {
+    const r = await fetch('./manifest.webmanifest');
+    const m = await r.json();
+    const icon = await fetch(m.icons[1].src);
+    return r.ok && m.display === 'fullscreen' && icon.ok;
+  });
+  check('Se puede instalar a pantalla completa (manifest e íconos)', pwa);
   check('Sin errores en la consola (teléfono)', phone.errors.length === 0, phone.errors.join(' | '));
 
   // ================= Teléfono vertical =================

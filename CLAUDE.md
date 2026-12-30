@@ -10,6 +10,7 @@
     En vez del rayo de energía **tira katanas** (infinitas, mismo efecto que el rayo).
   - **Luka** (según la foto del disfraz): ninja rojo, capucha que tapa la cara, ojos blancos
     con borde negro en llamas, hombreras negras, cinturón amarillo, una katana.
+    En vez del rayo de energía **tira bengalas** con estela de chispas (infinitas, mismo efecto).
   - **Suri** (según su imagen): rulos castaños, antifaz de gata rosa, traje turquesa con
     corazón brillante, pollera amarilla, capa y calzas magenta.
   - **León** y **Vera** (la nena): provisorios hasta que el usuario mande sus imágenes.
@@ -88,6 +89,13 @@
 6. Pulido, PWA instalable, ZIP para itch.io, README y despliegue en Vercel.
 
 ## Publicación
+- Pantalla completa en teléfonos: con el primer toque se pide pantalla completa (Android y
+  tablets). En iPhone Safari no se puede: se instala con Compartir → «Agregar a inicio»
+  (`public/manifest.webmanifest`, `display: fullscreen`) y el título muestra ese aviso.
+- Íconos de la app: `public/icon-192.png` y `icon-512.png`, se regeneran con
+  `node tests/make-icons.mjs` (con `npm run dev` corriendo).
+- Se publica solo: commit + push a `main` en GitHub → Vercel despliega
+  (https://dark-christmas.vercel.app/).
 - Vercel: `vercel.json` (Vite, `npm run build` → `dist`). `npx vercel --prod` desde la raíz.
 
 ## Comandos

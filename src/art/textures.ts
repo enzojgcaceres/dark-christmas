@@ -120,9 +120,6 @@ export type HeroPose = 'idle' | 'walk' | 'action' | 'fly' | 'jump' | 'hurt' | 'c
 export const HERO_POSES: HeroPose[] = ['idle', 'walk', 'action', 'fly', 'jump', 'hurt', 'carry'];
 export const HERO_NAMES = ['akira', 'luka', 'suri', 'leon', 'vera'] as const;
 export type HeroName = (typeof HERO_NAMES)[number];
-// Lo que dispara cada héroe con el botón de acción (si no está, el rayo de energía)
-export const HERO_SHOT: Partial<Record<HeroName, string>> = { akira: 'shot-katana' };
-
 export const HERO_DISPLAY: Record<HeroName, string> = { akira: 'Akira', luka: 'Luka', suri: 'Suri', leon: 'León', vera: 'Vera' };
 
 export interface HeroLook {
@@ -1715,6 +1712,31 @@ export function generateTextures(scene: Phaser.Scene): void {
     solid(c, [rrect(c, 3, 7, 22, 10, 3)], '#141218', 1.5);
     c.fillStyle = '#d8b64a';
     for (let i = 0; i < 3; i++) c.fillRect(7 + i * 6, 7, 2.5, 10);
+  });
+  make(scene, 'shot-flare', 90, 40, (c) => {
+    // Bengala encendida: palito rojo con la punta que larga chispas
+    solid(c, [rrect(c, 4, 15, 52, 10, 4)], '#c81d25', 1.5);
+    c.fillStyle = '#f2c230';
+    c.fillRect(40, 15, 5, 10);
+    glow(c, '#ffb02e', 18, () => {
+      const g = c.createRadialGradient(66, 20, 0, 66, 20, 18);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.4, '#ffe37a');
+      g.addColorStop(1, 'rgba(255,90,30,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(66, 20, 18, 0, TAU);
+      c.fill();
+    });
+    c.strokeStyle = '#fff3b0';
+    c.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      c.beginPath();
+      c.moveTo(66 + Math.cos(a) * 8, 20 + Math.sin(a) * 8);
+      c.lineTo(66 + Math.cos(a) * 17, 20 + Math.sin(a) * 17);
+      c.stroke();
+    }
   });
   make(scene, 'goo', 34, 34, (c) => {
     glow(c, '#7bff5a', 8, () => solid(c, [circ(c, 17, 17, 12)], radial(c, 17, 17, 12, 0x7bff5a), 2));

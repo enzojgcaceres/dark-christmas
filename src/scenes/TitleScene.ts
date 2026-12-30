@@ -34,6 +34,13 @@ export class TitleScene extends Phaser.Scene {
       this.tweens.add({ targets: e, y: y - 18, duration: 700 + x / 3, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
 
+    // En iPhone no hay pantalla completa desde Safari: se explica cómo instalarlo
+    const nav = navigator as Navigator & { standalone?: boolean };
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios && !nav.standalone) {
+      bigText(this, GAME_W / 2, 195, 'Pantalla completa: tocá Compartir → «Agregar a inicio»', 24, '#ffffff').setName('ios-hint');
+    }
+
     bigText(this, GAME_W / 2, 560, '¿Quién juega?', 34);
     const start = (d: Difficulty) => {
       playSfx(this, 'click');
