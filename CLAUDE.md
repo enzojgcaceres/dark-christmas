@@ -13,7 +13,9 @@
     En vez del rayo de energía **tira bengalas** con estela de chispas (infinitas, mismo efecto).
   - **Suri** (según su imagen): rulos castaños, antifaz de gata rosa, traje turquesa con
     corazón brillante, pollera amarilla, capa y calzas magenta.
+    En vez del rayo **tira corazones** brillantes (infinitos, mismo efecto).
   - **León** y **Vera** (la nena): provisorios hasta que el usuario mande sus imágenes.
+    Vera en vez del rayo **tira peluches** (ositos violetas, infinitos, mismo efecto).
   Las fotos no se copian al proyecto: los personajes se dibujan con código inspirados en ellas.
 - **Botón de acción (contextual):** al lado de la palanca y con la máquina libre → fabrica un
   asteroide (sale por el tobogán al cañón). Si no → rayo de energía. Si lleva un asteroide →
@@ -32,7 +34,7 @@
   Jefe 2: **Medusón Eléctrico** (medusa gigante que flota alta: hay que volar para pegarle;
   marca círculos amarillos, baja y da latigazos; después queda cansado abajo y se le pega desde el piso).
 - **Nivel 2 "La sala de motores":** motores encendidos y piso de rejilla. Llegan
-  **teletransportadores** (celestes): un círculo celeste avisa y aparecen cerca del cañón.
+  **teletransportadores** (celestes, aparecen seguido: 40 % Peques, 50 % Grandes): un círculo celeste avisa y aparecen cerca del cañón.
 - **Avance:** al ganar aparece «Siguiente»; el título deja elegir los niveles ganados
   (se guarda en el dispositivo, `src/progress.ts`). Niveles en `src/levels/`.
 - **Villano final:** **Decimogorgon Beta 3**, simio rojo humanoide de 4 metros, emperador de

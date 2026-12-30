@@ -27,6 +27,7 @@ export class GalleryScene extends Phaser.Scene {
       ALIEN_POSES.forEach((p, i) => this.add.image(110 + i * 200, 170, `alient-${p}`).setScale(0.8));
       BOSS2_POSES.forEach((p, i) => this.add.image(150 + i * 260, 560, `boss2-${p}`).setScale(0.55));
       this.add.image(1180, 600, 'boss2-baby').setScale(0.6);
+      ['shot-katana', 'shot-flare', 'shot-heart', 'shot-plush'].forEach((k, i) => this.add.image(200 + i * 220, 330, k).setScale(1.6));
       this.add.image(1180, 330, 'engine').setScale(0.5);
       this.add.image(1180, 440, 'warn-zap').setScale(0.5);
       this.add.image(1180, 480, 'warn-tele').setScale(0.5);

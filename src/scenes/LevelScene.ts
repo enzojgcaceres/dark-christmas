@@ -15,10 +15,13 @@ import { unlockLevel } from '../progress';
 import type { LevelData } from '../levels/types';
 import { ROCK_COLORS } from '../art/textures';
 
-// Lo que dispara cada héroe con el botón de acción (si no está, el rayo de energía)
+// Lo que dispara cada héroe con el botón de acción (si no está, el rayo de energía).
+// Akira katanas, Luka bengalas, Suri corazones, Vera peluches; el efecto es el mismo.
 const HERO_SHOT: Record<string, { look: ShotLook; sfx: SfxName }> = {
   akira: { look: { texture: 'shot-katana', spin: true }, sfx: 'swish' },
   luka: { look: { texture: 'shot-flare', spin: true, trail: 'fire' }, sfx: 'flare' },
+  suri: { look: { texture: 'shot-heart', trail: 'star' }, sfx: 'heart' },
+  vera: { look: { texture: 'shot-plush', spin: true }, sfx: 'squeak' },
 };
 
 export type BannerKind = 'big' | 'small' | 'boss';

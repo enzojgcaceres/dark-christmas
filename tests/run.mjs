@@ -558,6 +558,20 @@ try {
   await wait(150);
   await phone.page.screenshot({ path: `${SHOTS}/12b-luka-bengala.png` });
   check('Luka tira bengalas en vez de rayos', flare);
+  for (const [key, tex, label] of [['suri', 'shot-heart', 'Suri tira corazones'], ['vera', 'shot-plush', 'Vera tira peluches']]) {
+    await phone.page.evaluate((key) => {
+      const h = L().hero;
+      h.key = key;
+      h.sprite.setTexture(`${key}-idle`);
+      Object.assign(h, { x: 700, y: 640, flyLevel: 0, z: 0, actionT: 0, dizzyT: 0 });
+    }, key);
+    await wait(400);
+    await phone.page.touchscreen.tap(atk2.x, atk2.y);
+    const ok = await waitFor(phone.page, (tex) => L().projectiles.some((p) => p.sprite.texture.key === tex), 2000, tex);
+    await wait(150);
+    await phone.page.screenshot({ path: `${SHOTS}/12c-${key}-disparo.png` });
+    check(`${label} en vez de rayos`, ok);
+  }
   const pwa = await phone.page.evaluate(async () => {
     const r = await fetch('./manifest.webmanifest');
     const m = await r.json();

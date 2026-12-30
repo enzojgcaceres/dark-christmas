@@ -2022,6 +2022,48 @@ export function generateTextures(scene: Phaser.Scene): void {
     c.fillStyle = '#d8b64a';
     for (let i = 0; i < 3; i++) c.fillRect(7 + i * 6, 7, 2.5, 10);
   });
+  make(scene, 'shot-heart', 96, 92, (c) => {
+    // Corazón brillante de Suri (con margen para que el brillo no se corte)
+    c.translate(16, 16);
+    const heart = () => {
+      c.moveTo(32, 52);
+      c.bezierCurveTo(4, 34, 4, 8, 20, 8);
+      c.bezierCurveTo(28, 8, 32, 16, 32, 18);
+      c.bezierCurveTo(32, 16, 36, 8, 44, 8);
+      c.bezierCurveTo(60, 8, 60, 34, 32, 52);
+      c.closePath();
+    };
+    glow(c, '#ff5cb8', 14, () => solid(c, [heart], radial(c, 24, 20, 34, 0xff5cb8, 1.4, 0.75), 3));
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    c.beginPath();
+    c.ellipse(21, 18, 6, 4, -0.6, 0, TAU);
+    c.fill();
+  });
+  make(scene, 'shot-plush', 70, 70, (c) => {
+    // Osito de peluche de Vera (violeta con moño naranja)
+    const fur = 0x9b6ad8;
+    for (const s of [-1, 1]) solid(c, [circ(c, 35 + s * 17, 13, 9)], radial(c, 35 + s * 17, 11, 9, fur, 1.2, 0.8), 2.5);
+    for (const s of [-1, 1]) solid(c, [circ(c, 35 + s * 17, 13, 4)], '#f3b8d8', 0);
+    for (const s of [-1, 1]) {
+      solid(c, [ell(c, 35 + s * 20, 46, 8, 10)], radial(c, 35 + s * 20, 44, 10, fur, 1.1, 0.8), 2.5);
+      solid(c, [ell(c, 35 + s * 12, 62, 9, 7)], radial(c, 35 + s * 12, 60, 9, fur, 1.1, 0.8), 2.5);
+    }
+    solid(c, [ell(c, 35, 50, 15, 15)], radial(c, 31, 46, 16, fur, 1.25, 0.8), 2.5);
+    solid(c, [ell(c, 35, 51, 8, 9)], '#f6d8ea', 0);
+    solid(c, [circ(c, 35, 26, 17)], radial(c, 30, 21, 18, fur, 1.3, 0.8), 2.5);
+    solid(c, [ell(c, 35, 31, 8, 6)], '#f6d8ea', 1.5);
+    c.fillStyle = OL;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.arc(35 + s * 7, 23, 2.6, 0, TAU);
+      c.fill();
+    }
+    c.beginPath();
+    c.ellipse(35, 29, 3, 2.2, 0, 0, TAU);
+    c.fill();
+    solid(c, [poly(c, [[35, 38], [24, 33], [24, 43]]), poly(c, [[35, 38], [46, 33], [46, 43]])], '#ff8a2a', 2);
+    solid(c, [circ(c, 35, 38, 3.5)], '#ffb04a', 1.5);
+  });
   make(scene, 'shot-flare', 90, 40, (c) => {
     // Bengala encendida: palito rojo con la punta que larga chispas
     solid(c, [rrect(c, 4, 15, 52, 10, 4)], '#c81d25', 1.5);

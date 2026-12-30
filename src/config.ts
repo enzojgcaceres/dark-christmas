@@ -43,7 +43,7 @@ export const DIFFICULTY: Record<Difficulty, DifficultySettings> = {
     alienSpeed: 55, alienHits: 2, alienWindup: 1.0, spawnEvery: 7, maxAliens: 3, ufoChance: 0.15,
     bossHp: 6, bossRollSpeed: 480, bossSpits: false,
     timeBonus: [[80, 15], [140, 8], [9999, 3]],
-    teleChance: 0.2, teleWarn: 1.6,
+    teleChance: 0.4, teleWarn: 1.6,
     medusaHighZ: 90, medusaFloatTime: 4, medusaRest: 3.5, zapWarn: 1.7, zapCircles: 2,
   },
   grandes: {
@@ -52,7 +52,7 @@ export const DIFFICULTY: Record<Difficulty, DifficultySettings> = {
     alienSpeed: 75, alienHits: 3, alienWindup: 0.65, spawnEvery: 4.5, maxAliens: 5, ufoChance: 0.3,
     bossHp: 10, bossRollSpeed: 650, bossSpits: true,
     timeBonus: [[110, 15], [180, 8], [9999, 3]],
-    teleChance: 0.3, teleWarn: 1.1,
+    teleChance: 0.5, teleWarn: 1.1,
     medusaHighZ: 110, medusaFloatTime: 2.8, medusaRest: 2.4, zapWarn: 1.1, zapCircles: 3,
   },
 };

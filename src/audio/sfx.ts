@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 export type SfxName =
   | 'punch' | 'hit' | 'jump' | 'fly' | 'flyHigh' | 'land' | 'dash' | 'star' | 'break' | 'click'
   | 'hurt' | 'loseLife' | 'enemyDown' | 'throw' | 'checkpoint' | 'fall' | 'alert' | 'bossRoar' | 'bossCrash' | 'win' | 'heart'
-  | 'lever' | 'machine' | 'pop' | 'zap' | 'swish' | 'flare' | 'fizz' | 'steal' | 'cannon' | 'boom' | 'beam' | 'magic' | 'shrink' | 'buzz';
+  | 'lever' | 'machine' | 'pop' | 'zap' | 'swish' | 'flare' | 'squeak' | 'fizz' | 'steal' | 'cannon' | 'boom' | 'beam' | 'magic' | 'shrink' | 'buzz';
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -93,6 +93,7 @@ const SYNTH: Record<SfxName, () => void> = {
   lever: () => { tone('square', 200, 120, 0.08, 0.12); noise(0.06, 0.15, 3000); },
   machine: () => [0, 0.15, 0.3, 0.45].forEach((d) => tone('square', 260, 200, 0.08, 0.06, d)),
   pop: () => { tone('sine', 500, 1200, 0.15, 0.15); tone('triangle', 1500, 1500, 0.1, 0.1, 0.12); },
+  squeak: () => { tone('sine', 700, 1500, 0.09, 0.14); tone('sine', 1500, 900, 0.1, 0.12, 0.09); },
   flare: () => { noise(0.35, 0.16, 5000); tone('triangle', 1200, 600, 0.2, 0.05); },
   swish: () => { noise(0.18, 0.18, 3500); tone('sine', 900, 1800, 0.12, 0.05); },
   zap: () => { tone('sawtooth', 1400, 300, 0.14, 0.08); tone('sine', 2000, 900, 0.1, 0.06); },
