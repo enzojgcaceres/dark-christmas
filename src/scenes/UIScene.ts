@@ -16,7 +16,7 @@ interface TouchButton {
   pointerId: number | null;
 }
 
-// Interfaz fija sobre el nivel: corazones, vidas, estrellas, vuelo, jefe, carteles y controles táctiles.
+// Interfaz fija sobre el nivel: asteroides, reloj, estrellas, vuelo, jefe, carteles y controles táctiles.
 export class UIScene extends Phaser.Scene {
   touchEnabled = false;
   buttons: TouchButton[] = [];
@@ -43,15 +43,15 @@ export class UIScene extends Phaser.Scene {
     this.victoryShown = false;
     this.bannerText = '';
 
-    // Regalos en la bolsa, reloj y estrellas
-    const giftIcon = this.add.image(46, 46, 'gift-0').setScale(0.9);
+    // Asteroides en el cañón, reloj y estrellas
+    const giftIcon = this.add.image(46, 46, 'rock-0').setScale(0.9);
     this.giftsText = bigText(this, 150, 48, '', 40, '#ffffff');
     const clock = this.add.image(250, 46, 'clock');
     this.timeText = bigText(this, 320, 48, '0:00', 34);
     this.giftsGroup = [giftIcon, this.giftsText, clock, this.timeText];
     const starIcon = this.add.image(46, 104, 'star').setScale(1.3);
     this.starsText = bigText(this, 106, 106, String(this.registry.get('stars') ?? 0), 36, '#ffd23f');
-    const setGifts = () => this.giftsText.setText(`${this.registry.get('gifts')}/${this.registry.get('goal')}`);
+    const setGifts = () => this.giftsText.setText(`${this.registry.get('rocks')}/${this.registry.get('goal')}`);
     setGifts();
 
     const on = (event: string, fn: (...args: never[]) => void, emitter: Phaser.Events.EventEmitter) => {
@@ -62,7 +62,7 @@ export class UIScene extends Phaser.Scene {
       this.starsText.setText(String(v));
       this.tweens.add({ targets: [starIcon, this.starsText], scale: 1.4, duration: 90, yoyo: true });
     }, this.registry.events);
-    on('changedata-gifts', () => {
+    on('changedata-rocks', () => {
       setGifts();
       this.tweens.add({ targets: [giftIcon, this.giftsText], scale: 1.25, duration: 90, yoyo: true });
     }, this.registry.events);
@@ -108,7 +108,9 @@ export class UIScene extends Phaser.Scene {
   private showVictory(r: { stars: number; time: number; bonus: number }): void {
     this.victoryShown = true;
     const panel = this.add.graphics().setDepth(200);
-    panel.fillStyle(0x2b1a5a, 0.78);
+    panel.fillStyle(0x0b0f2e, 0.85);
+    panel.lineStyle(4, 0x5fe3ff, 0.9);
+    panel.strokeRoundedRect(240, 110, 800, 500, 40);
     panel.fillRoundedRect(240, 110, 800, 500, 40);
     const title = bigText(this, GAME_W / 2, 190, '¡GANASTE EL NIVEL 1!', 64, '#ffd23f').setDepth(201);
     this.tweens.add({ targets: title, scale: 1.08, duration: 500, yoyo: true, repeat: -1 });
@@ -116,7 +118,7 @@ export class UIScene extends Phaser.Scene {
     bigText(this, GAME_W / 2 + 40, 304, `${r.stars}`, 72, '#ffd23f').setDepth(201);
     const s = Math.floor(r.time);
     bigText(this, GAME_W / 2, 380, `Tiempo ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}  ·  premio +${r.bonus} estrellas`, 30).setDepth(201);
-    bigText(this, GAME_W / 2, 430, '¡Salvaste la Navidad!', 36).setDepth(201);
+    bigText(this, GAME_W / 2, 430, '¡Salvaste la nave!', 36).setDepth(201);
     const again = () => {
       playSfx(this, 'click');
       this.scene.stop('UI');
@@ -167,14 +169,13 @@ export class UIScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 1);
     const s = r / 60;
     if (action === 'attack') {
-      // Regalo: palanca, bola de nieve o tirar regalo
-      g.fillRoundedRect(-26 * s, -18 * s, 52 * s, 44 * s, 8 * s);
-      g.fillStyle(color, 1);
-      g.fillRect(-4 * s, -18 * s, 8 * s, 44 * s);
-      g.fillRect(-26 * s, 0, 52 * s, 8 * s);
-      g.fillStyle(0xffffff, 1);
-      g.fillEllipse(-11 * s, -24 * s, 20 * s, 12 * s);
-      g.fillEllipse(11 * s, -24 * s, 20 * s, 12 * s);
+      // Rayo de energía: palanca, rayo o tirar asteroide
+      g.fillPoints([
+        new Phaser.Math.Vector2(-34 * s, -6 * s), new Phaser.Math.Vector2(10 * s, -6 * s), new Phaser.Math.Vector2(10 * s, -20 * s),
+        new Phaser.Math.Vector2(36 * s, 0), new Phaser.Math.Vector2(10 * s, 20 * s), new Phaser.Math.Vector2(10 * s, 6 * s),
+        new Phaser.Math.Vector2(-34 * s, 6 * s),
+      ], true);
+      g.fillCircle(-34 * s, 0, 10 * s);
     } else if (action === 'jump') {
       g.fillTriangle(0, -30 * s, -26 * s, 4 * s, 26 * s, 4 * s);
       g.fillRect(-10 * s, 2 * s, 20 * s, 26 * s);

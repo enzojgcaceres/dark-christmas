@@ -2,30 +2,30 @@ import Phaser from 'phaser';
 import { Actor } from './Actor';
 import { FONT, GAME_W, GROUND_BOTTOM, GROUND_TOP, type DifficultySettings } from '../config';
 import type { Hero } from './Hero';
-import type { GnomePose } from '../art/textures';
+import type { AlienPose } from '../art/textures';
 import { playSfx } from '../audio/sfx';
 
-export type GnomeKind = 'walker' | 'broom';
+export type AlienKind = 'walker' | 'ufo';
 
-export interface GnomeWorld {
+export interface AlienWorld {
   heroes: Hero[];
   difficulty: DifficultySettings;
-  gnomes: Gnome[];
+  aliens: Alien[];
   door: { x: number; y: number };
-  // Intenta robar un regalo de la bolsa. Devuelve el color robado o -1 si no había.
-  stealGift(g: Gnome): number;
-  // Le sacaron el regalo robado: vuelve a la bolsa.
-  recoverGift(g: Gnome): void;
-  onGnomeChasedOff(g: Gnome): void;
+  // Intenta robar un asteroide del cañón. Devuelve el tipo robado o -1 si no había.
+  stealRock(g: Alien): number;
+  // Le sacaron el asteroide robado: vuelve al cañón.
+  recoverRock(g: Alien): void;
+  onAlienChasedOff(g: Alien): void;
 }
 
-type State = 'walk' | 'windup' | 'bonk' | 'knocked' | 'atDoor' | 'escape' | 'flee' | 'snowman' | 'gone';
+type State = 'walk' | 'windup' | 'bonk' | 'knocked' | 'atDoor' | 'escape' | 'flee' | 'boom' | 'gone';
 
-const BROOM_Z = 240;
+const UFO_Z = 240;
 
-// Gnomo malo de Halloween: quiere entrar a la casa de Papá Noel y robar regalos.
-// El de escoba viene volando alto: para frenarlo hay que volar.
-export class Gnome extends Actor {
+// Extraterrestre malvado: quiere entrar a la nave por la compuerta y robar asteroides.
+// El del platillo viene volando alto: para frenarlo hay que volar.
+export class Alien extends Actor {
   state: State = 'walk';
   hits = 0;
   carrying = -1;
@@ -36,43 +36,43 @@ export class Gnome extends Actor {
   private bang: Phaser.GameObjects.Text;
   private carryImg: Phaser.GameObjects.Image;
 
-  constructor(scene: Phaser.Scene, private world: GnomeWorld, readonly kind: GnomeKind, x: number, y: number) {
-    super(scene, x, y, kind === 'broom' ? 'gnomeb-broom' : 'gnome-idle', 0.9);
-    if (kind === 'broom') this.z = BROOM_Z;
+  constructor(scene: Phaser.Scene, private world: AlienWorld, readonly kind: AlienKind, x: number, y: number) {
+    super(scene, x, y, kind === 'ufo' ? 'ufo-idle' : 'alien-idle', 0.9);
+    if (kind === 'ufo') this.z = UFO_Z;
     this.cooldown = Phaser.Math.FloatBetween(0.5, 1.5);
     this.bang = scene.add
       .text(x, y, '!', { fontFamily: FONT, fontSize: '60px', color: '#ffd23f', stroke: '#2b1a5a', strokeThickness: 10 })
       .setOrigin(0.5, 1)
       .setVisible(false);
-    this.carryImg = scene.add.image(x, y, 'gift-0').setVisible(false).setScale(0.8);
+    this.carryImg = scene.add.image(x, y, 'rock-0').setVisible(false).setScale(0.8);
     this.syncVisual();
   }
 
-  // Sigue en juego (no se escapó ni es muñeco de nieve)
+  // Sigue en juego (no se escapó ni explotó)
   get active(): boolean {
-    return this.state !== 'flee' && this.state !== 'snowman' && this.state !== 'gone';
+    return this.state !== 'flee' && this.state !== 'boom' && this.state !== 'gone';
   }
 
   private get prefix(): string {
-    return this.kind === 'broom' ? 'gnomeb' : 'gnome';
+    return this.kind === 'ufo' ? 'ufo' : 'alien';
   }
 
-  private pose(p: GnomePose): void {
+  private pose(p: AlienPose): void {
     this.sprite.setTexture(`${this.prefix}-${p}`);
   }
 
-  // Le pegó una bola de nieve.
-  hitBySnowball(dir: number): void {
+  // Le pegó un rayo.
+  hitByRay(dir: number): void {
     if (!this.active) return;
     this.hits += 1;
     this.bang.setVisible(false);
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(90, () => this.sprite.active && this.sprite.clearTint());
     if (this.carrying >= 0) {
-      this.world.recoverGift(this);
+      this.world.recoverRock(this);
       this.carrying = -1;
     }
-    if (this.hits >= this.world.difficulty.gnomeHits) {
+    if (this.hits >= this.world.difficulty.alienHits) {
       this.flee();
       return;
     }
@@ -86,7 +86,7 @@ export class Gnome extends Actor {
     this.state = 'flee';
     this.pose('hurt');
     playSfx(this.scene, 'enemyDown');
-    this.world.onGnomeChasedOff(this);
+    this.world.onAlienChasedOff(this);
     this.scene.tweens.add({
       targets: this, x: GAME_W + 200, z: this.z + 80, duration: 900, ease: 'Quad.in',
       onUpdate: () => this.syncVisual(),
@@ -95,22 +95,20 @@ export class Gnome extends Actor {
     this.scene.tweens.add({ targets: this.sprite, angle: 720, duration: 900 });
   }
 
-  // La magia de Papá Noel lo convierte en muñeco de nieve.
-  toSnowman(): void {
+  // Le cae un asteroide del cañón: explota y desaparece.
+  explode(): void {
     if (this.state === 'gone') return;
     this.scene.tweens.killTweensOf(this);
     this.scene.tweens.killTweensOf(this.sprite);
-    this.state = 'snowman';
+    this.state = 'boom';
     this.bang.setVisible(false);
     this.carryImg.setVisible(false);
     this.carrying = -1;
-    this.sprite.setAngle(0).setAlpha(1).clearTint();
-    this.sprite.setTexture(this.kind === 'broom' ? 'snowmanb' : 'snowman');
-    this.sprite.setFlipX(false);
-    this.scene.tweens.add({ targets: this, z: 0, duration: 400, ease: 'Bounce.out', onUpdate: () => this.syncVisual() });
-    this.sprite.setScale(0.2);
-    this.scene.tweens.add({ targets: this.sprite, scale: 1, duration: 500, ease: 'Back.out' });
-    this.syncVisual();
+    this.sprite.setTexture(`${this.prefix}-hurt`).setTintFill(0xffffff);
+    this.scene.tweens.add({
+      targets: this.sprite, scale: 1.4, alpha: 0, angle: 30, duration: 260, ease: 'Quad.out',
+      onComplete: () => this.remove(),
+    });
   }
 
   update(dt: number): void {
@@ -126,14 +124,14 @@ export class Gnome extends Actor {
         break;
       case 'walk': {
         this.facing = door.x < this.x ? -1 : 1;
-        // ¿Hay un duende en el camino? Le avisa y le pega.
+        // ¿Hay un héroe en el camino? Le avisa y le pega.
         const blocker = this.kind === 'walker' ? this.world.heroes.find((h) => {
           const dx = (h.x - this.x) * this.facing;
           return dx > 0 && dx < 140 && Math.abs(h.y - this.y) < 50 && h.z < 100 && !h.dizzy && !h.frozen;
         }) : undefined;
         if (blocker && this.cooldown <= 0) {
           this.state = 'windup';
-          this.t = d.gnomeWindup;
+          this.t = d.alienWindup;
           this.pose('windup');
           this.bang.setVisible(true);
           playSfx(this.scene, 'alert');
@@ -151,12 +149,12 @@ export class Gnome extends Actor {
           this.t = 0.8;
           break;
         }
-        this.x += (dx / len) * d.gnomeSpeed * dt;
-        this.y += (dy / len) * d.gnomeSpeed * dt;
-        if (this.kind === 'broom') {
+        this.x += (dx / len) * d.alienSpeed * dt;
+        this.y += (dy / len) * d.alienSpeed * dt;
+        if (this.kind === 'ufo') {
           // Baja en picada cuando llega cerca de la puerta
           const near = Math.abs(dx) < 220;
-          this.z += ((near ? 0 : BROOM_Z) - this.z) * Math.min(1, dt * 2);
+          this.z += ((near ? 0 : UFO_Z) - this.z) * Math.min(1, dt * 2);
         } else {
           this.walkT += dt;
           this.pose(Math.floor(this.walkT * 6) % 2 === 0 ? 'walk' : 'idle');
@@ -182,18 +180,18 @@ export class Gnome extends Actor {
         }
         break;
       case 'atDoor':
-        // Golpea la puerta y se lleva un regalo (si hay)
+        // Golpea la compuerta y se lleva un asteroide (si hay)
         if (this.t <= 0) {
-          this.carrying = this.world.stealGift(this);
+          this.carrying = this.world.stealRock(this);
           if (this.carrying >= 0) playSfx(this.scene, 'steal');
           this.state = 'escape';
-          if (this.kind === 'broom') this.z = 10;
+          if (this.kind === 'ufo') this.z = 10;
         }
         break;
       case 'escape':
         this.facing = 1;
-        this.x += d.gnomeSpeed * 1.2 * dt;
-        if (this.kind === 'broom') this.z += (BROOM_Z - this.z) * Math.min(1, dt * 2);
+        this.x += d.alienSpeed * 1.2 * dt;
+        if (this.kind === 'ufo') this.z += (UFO_Z - this.z) * Math.min(1, dt * 2);
         else {
           this.walkT += dt;
           this.pose(this.carrying >= 0 ? 'carry' : Math.floor(this.walkT * 6) % 2 === 0 ? 'walk' : 'idle');
@@ -204,7 +202,7 @@ export class Gnome extends Actor {
     if (!this.active) return;
 
     // No se amontonan
-    for (const o of this.world.gnomes) {
+    for (const o of this.world.aliens) {
       if (o === this || !o.active || o.kind !== this.kind) continue;
       const dx = this.x - o.x;
       const dy = this.y - o.y;
@@ -215,11 +213,11 @@ export class Gnome extends Actor {
     }
     this.y = Phaser.Math.Clamp(this.y, GROUND_TOP + 14, GROUND_BOTTOM - 10);
     this.sprite.setFlipX(this.facing < 0);
-    this.syncVisual(this.kind === 'broom' ? Math.sin(this.scene.time.now / 180) * 8 : 0);
+    this.syncVisual(this.kind === 'ufo' ? Math.sin(this.scene.time.now / 180) * 8 : 0);
     if (this.state === 'atDoor') this.sprite.x += Math.sin(this.scene.time.now / 40) * 4;
     this.bang.setPosition(this.sprite.x, this.sprite.y - 210).setDepth(this.sprite.depth + 1);
     this.carryImg.setVisible(this.carrying >= 0);
-    if (this.carrying >= 0) this.carryImg.setTexture(`gift-${this.carrying}`).setPosition(this.sprite.x, this.sprite.y - 200).setDepth(this.sprite.depth + 1);
+    if (this.carrying >= 0) this.carryImg.setTexture(`rock-${this.carrying}`).setPosition(this.sprite.x, this.sprite.y - 200).setDepth(this.sprite.depth + 1);
   }
 
   private remove(): void {

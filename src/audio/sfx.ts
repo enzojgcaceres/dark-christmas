@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 export type SfxName =
   | 'punch' | 'hit' | 'jump' | 'fly' | 'flyHigh' | 'land' | 'dash' | 'star' | 'break' | 'click'
   | 'hurt' | 'loseLife' | 'enemyDown' | 'throw' | 'checkpoint' | 'fall' | 'alert' | 'bossRoar' | 'bossCrash' | 'win' | 'heart'
-  | 'lever' | 'machine' | 'giftPop' | 'snowball' | 'splat' | 'steal' | 'bells' | 'magic' | 'tree' | 'buzz';
+  | 'lever' | 'machine' | 'pop' | 'zap' | 'fizz' | 'steal' | 'cannon' | 'boom' | 'beam' | 'magic' | 'shrink' | 'buzz';
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -92,13 +92,15 @@ const SYNTH: Record<SfxName, () => void> = {
   heart: () => [784, 988, 1175].forEach((f, i) => tone('sine', f, f, 0.12, 0.15, i * 0.08)),
   lever: () => { tone('square', 200, 120, 0.08, 0.12); noise(0.06, 0.15, 3000); },
   machine: () => [0, 0.15, 0.3, 0.45].forEach((d) => tone('square', 260, 200, 0.08, 0.06, d)),
-  giftPop: () => { tone('sine', 500, 1200, 0.15, 0.15); tone('triangle', 1500, 1500, 0.1, 0.1, 0.12); },
-  snowball: () => noise(0.12, 0.12, 1800),
-  splat: () => { noise(0.15, 0.2, 700); tone('sine', 300, 150, 0.1, 0.1); },
+  pop: () => { tone('sine', 500, 1200, 0.15, 0.15); tone('triangle', 1500, 1500, 0.1, 0.1, 0.12); },
+  zap: () => { tone('sawtooth', 1400, 300, 0.14, 0.08); tone('sine', 2000, 900, 0.1, 0.06); },
+  fizz: () => { noise(0.15, 0.15, 2500); tone('sine', 600, 200, 0.1, 0.08); },
   steal: () => [700, 600, 500].forEach((f, i) => tone('square', f, f, 0.08, 0.08, i * 0.08)),
-  bells: () => [1568, 1319, 1568, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, f, 0.2, 0.1, i * 0.12)),
+  cannon: () => { noise(0.5, 0.35, 250); tone('square', 160, 40, 0.5, 0.18); },
+  boom: () => { noise(0.45, 0.3, 400); tone('sawtooth', 220, 40, 0.4, 0.12); },
+  beam: () => { tone('sine', 200, 900, 1.2, 0.1); tone('triangle', 300, 1200, 1.2, 0.06, 0.1); },
   magic: () => [523, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, f, 0.25, 0.12, i * 0.06)),
-  tree: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.3, 0.12, i * 0.1)),
+  shrink: () => [1319, 1047, 784, 1047, 1568].forEach((f, i) => tone('triangle', f, f, 0.18, 0.12, i * 0.08)),
   buzz: () => tone('square', 120, 110, 0.15, 0.06),
 };
 

@@ -1,30 +1,33 @@
 # Juego de superhéroe — reglas de trabajo
 
-## El juego (decisiones confirmadas — versión navideña, 8/12/2026)
-- **Historia:** 4 **superduendes** (tomaron "El suero de los Titanes": fuerza, velocidad,
-  astucia y vuelo) fabrican regalos de Navidad contra reloj para que los **gnomos malos de
-  Halloween** no tomen la casa de Papá Noel. Juego navideño, con nieve.
-- **Duendes (elegibles):** **Akira** (verde, pelo blanco), **Luka** (rojo, pelo dorado),
-  **Suri** (azul metalizado), **León** (dorado, melena naranja). Con antifaz y capa.
+## El juego (decisiones confirmadas — versión espacial, 30/12/2026)
+- **Historia:** 5 **superhéroes** (tomaron "El suero de los Titanes": fuerza, velocidad,
+  astucia y vuelo) defienden la nave **Titán** de los **extraterrestres malvados**, que
+  quieren tomarla. Antes fue un juego navideño (commit `21cf0cf`).
+- **Héroes (elegibles):** **Akira** (supertigre blanco, traje blanco con rayas, capa azul),
+  **Luka** (ninja rojo según la foto del disfraz: capucha que tapa la cara, ojos blancos con
+  borde negro en llamas, hombreras negras, cinturón amarillo, katana), **Suri**, **León** y
+  **Vera** (la nena). Suri, León y Vera son provisorios hasta que el usuario mande sus fotos.
+  Las fotos no se copian al proyecto: los personajes se dibujan con código inspirados en ellas.
 - **Botón de acción (contextual):** al lado de la palanca y con la máquina libre → fabrica un
-  regalo (sale por el tobogán a la bolsa). Si no → bola de nieve. Si lleva un regalo → lo tira.
-  Ningún toque queda en el vacío.
-- **Gnomos:** caminan hacia la puerta; si llegan, roban un regalo (bola de nieve al ladrón
-  = el regalo vuelve). Avisan con "!" antes de pegar. Los de escoba vuelan alto: hay que volar.
-  Con N bolas de nieve se escapan (Peques 2, Grandes 3).
-- **Sin vidas:** si un gnomo o el jefe le pega, el duende queda mareado un ratito.
-- **Meta:** Peques 12 regalos, Grandes 20 → llega **Papá Noel** con el trineo y los renos, se
-  lleva la bolsa y su magia convierte a los gnomos en **muñecos de nieve**.
+  asteroide (sale por el tobogán al cañón). Si no → rayo de energía. Si lleva un asteroide →
+  lo tira (explota). Ningún toque queda en el vacío.
+- **Extraterrestres:** caminan hacia la compuerta; si llegan, roban un asteroide (rayo al
+  ladrón = el asteroide vuelve). Avisan con "!" antes de pegar con su bastón eléctrico. Los de
+  platillo volador vuelan alto: hay que volar. Con N rayos se escapan (Peques 2, Grandes 3).
+- **Sin vidas:** si un extraterrestre o el jefe le pega, el héroe queda mareado un ratito.
+- **Meta:** Peques 12 asteroides, Grandes 20 → el **cañón estelar** dispara una lluvia de
+  asteroides y todos los extraterrestres explotan.
 - **Reloj:** nunca se pierde; más rápido = más estrellas de premio.
-- **Jefe de cada nivel:** aparece después de Papá Noel. La máquina deja regalos en el piso:
-  se agarran y se le tiran. Las bolas de nieve no le hacen nada. Al vencerlo se convierte en
-  **árbol de Navidad**. Jefe 1: **Calabazón Gruñón** (rueda; queda mareado si choca).
-- **Villano final:** **Decimogorgon Beta 3**, simio rojo humanoide de 4 metros, ahora rey de
-  los monstruos de Halloween. Su **presentación es fundamental**.
-- **Estructura:** 4 niveles (taller, fábrica de juguetes, establo de renos, bosque nevado)
-  más el final en la casa de Papá Noel.
+- **Jefe de cada nivel:** lo baja un platillo gigante con un rayo de luz. La máquina deja
+  asteroides en el piso: se agarran y se le tiran (explotan). Los rayos no le hacen nada. Al
+  vencerlo se achica y queda como un extraterrestre bebé que se va en su platillito.
+  Jefe 1: **Glotón Galáctico** (un ojo; se hace bola y rueda; queda mareado si choca).
+- **Villano final:** **Decimogorgon Beta 3**, simio rojo humanoide de 4 metros, emperador de
+  los extraterrestres. Su **presentación es fundamental**.
+- **Estructura:** 4 niveles en distintas partes de la nave/espacio más el final.
 - **Jugadores:** de 1 a 3 en PC (teclado y gamepad). En teléfono y tablet, solo 1 jugador.
-  En la pelea final siempre pelean 3 duendes (los que faltan los maneja la máquina).
+  En la pelea final siempre pelean 3 héroes (los que faltan los maneja la máquina).
 - **Vista:** 3/4 en diagonal, una pantalla por nivel. X (ancho), Y (profundidad), Z (altura:
   salto y vuelo), con sombra en el piso.
 - **Vuelo en dos alturas:** el 1.er toque sube a altura 1, el 2.º a altura 2, el 3.º aterriza.
@@ -37,10 +40,11 @@
 
 ## Arte y sonido
 - Gráficos y sonidos generados con código: sin archivos externos ni licencias.
-- Estilo tierno y colorido: **muñequitos cabezones** (cabeza casi la mitad del cuerpo),
-  máscara grande y bien visible, cuerpos musculosos en V con contorno en brazos y torso.
-- Galería para revisar los dibujos: abrir el juego con `?galeria` (duendes), `?galeria=1`
-  (gnomos y jefe) o `?galeria=2` (taller, Papá Noel, árbol).
+- Estilo **menos naif** (pedido del usuario): proporciones heroicas (cabeza ~1/3 del cuerpo),
+  volumen con degradés, contorno fino, luces neón y fondo espacial oscuro. Se dibuja con
+  Canvas 2D en `src/art/textures.ts`.
+- Galería para revisar los dibujos: abrir el juego con `?galeria` (héroes), `?galeria=1`
+  (extraterrestres y jefe), `?galeria=2` (nave) o `?galeria=3` (héroes de cerca).
 - Preparados para reemplazarlos por dibujos propios (cada sprite/sonido detrás de una
   clave única, generado en un solo lugar).
 
@@ -70,10 +74,12 @@
 ## Etapas
 1. ✅ Base: proyecto, pantalla, aviso de giro, controles (teclado, táctil, gamepad), vuelo.
 2. ✅ (reemplazada) Nivel 1 de ciudad con monitos y Cangrejón: se cambió por la versión navideña.
-2b. ✅ Nivel 1 navideño "El taller": duendes, nieve, máquina, gnomos, Papá Noel, Calabazón.
-3. ✅ Elección de duende (selector "¿Con quién jugás?"). Falta: multijugador local de 2 a 3.
+2b. ✅ (reemplazada) Nivel 1 navideño "El taller".
+2c. ✅ Nivel 1 espacial "La cubierta": 5 héroes, extraterrestres, cañón, Glotón Galáctico.
+   Pendiente: fotos de Akira, Suri, León y Vera para ajustar sus dibujos.
+3. ✅ Elección de héroe (selector "¿Con quién jugás?"). Falta: multijugador local de 2 a 3.
 4. Niveles 2 a 4 con sus jefes.
-5. Presentación de Decimogorgon Beta 3 y pelea final con duendes de la máquina.
+5. Presentación de Decimogorgon Beta 3 y pelea final con héroes de la máquina.
 6. Pulido, PWA instalable, ZIP para itch.io, README y despliegue en Vercel.
 
 ## Publicación

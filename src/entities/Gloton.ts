@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Actor } from './Actor';
 import { FONT, GROUND_BOTTOM, GROUND_TOP, type DifficultySettings } from '../config';
 import type { Hero } from './Hero';
-import type { PumpkinPose } from '../art/textures';
+import type { BossPose } from '../art/textures';
 import { playSfx } from '../audio/sfx';
 
 export interface BossWorld {
@@ -10,16 +10,16 @@ export interface BossWorld {
   difficulty: DifficultySettings;
   arenaMin: number;
   arenaMax: number;
-  spitSeeds(x: number, y: number, vx: number): void;
+  spitGoo(x: number, y: number, vx: number): void;
   onBossHit(hp: number, max: number): void;
   onBossDefeated(): void;
 }
 
-type State = 'intro' | 'walk' | 'telegraph' | 'roll' | 'dizzy' | 'spit' | 'tree';
+type State = 'intro' | 'walk' | 'telegraph' | 'roll' | 'dizzy' | 'spit' | 'baby';
 
-// Jefe 1: Calabazón Gruñón. Rueda para aplastar duendes; si choca con el borde queda
-// mareado. Se le gana tirándole regalos; al final se convierte en árbol de Navidad.
-export class Pumpkin extends Actor {
+// Jefe 1: Glotón Galáctico. Se hace bola y rueda para aplastar héroes; si choca con el borde
+// queda mareado. Se le gana tirándole asteroides; al final queda como un bebé en su platillito.
+export class Gloton extends Actor {
   static readonly HALF_W = 150;
   static readonly HALF_D = 60;
   static readonly HEIGHT = 340;
@@ -34,7 +34,7 @@ export class Pumpkin extends Actor {
   private hitThisRoll = new Set<Hero>();
 
   constructor(scene: Phaser.Scene, private world: BossWorld, x: number, y: number) {
-    super(scene, x, y, 'pumpkin-idle', 3.4);
+    super(scene, x, y, 'boss1-idle', 3.4);
     this.hp = this.maxHp = world.difficulty.bossHp;
     this.bang = scene.add
       .text(x, y, '!', { fontFamily: FONT, fontSize: '90px', color: '#ffd23f', stroke: '#2b1a5a', strokeThickness: 12 })
@@ -44,24 +44,24 @@ export class Pumpkin extends Actor {
   }
 
   get alive(): boolean {
-    return this.state !== 'tree';
+    return this.state !== 'baby';
   }
 
   get vulnerable(): boolean {
     return this.alive && this.state !== 'intro' && this.state !== 'roll';
   }
 
-  private pose(p: PumpkinPose): void {
-    this.sprite.setTexture(`pumpkin-${p}`);
+  private pose(p: BossPose): void {
+    this.sprite.setTexture(`boss1-${p}`);
   }
 
   private target(): Hero {
-    // El duende más cercano que no esté congelado
+    // El héroe más cercano que no esté congelado
     const hs = this.world.heroes.filter((h) => !h.frozen);
     return (hs.length ? hs : this.world.heroes).reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a));
   }
 
-  // Le pegó un regalo. Devuelve true si contó.
+  // Le pegó un asteroide. Devuelve true si contó.
   hit(): boolean {
     if (!this.vulnerable) return false;
     this.hp -= 1;
@@ -69,24 +69,29 @@ export class Pumpkin extends Actor {
     this.scene.time.delayedCall(80, () => this.sprite.active && this.sprite.clearTint());
     this.scene.tweens.add({ targets: this.sprite, scaleX: 1.08, scaleY: 0.92, duration: 80, yoyo: true });
     this.world.onBossHit(this.hp, this.maxHp);
-    if (this.hp <= 0) this.becomeTree();
+    if (this.hp <= 0) this.becomeBaby();
     return true;
   }
 
-  private becomeTree(): void {
-    this.state = 'tree';
+  private becomeBaby(): void {
+    this.state = 'baby';
     this.bang.setVisible(false);
     this.dizzyStars.forEach((s) => s.setVisible(false));
     this.pose('dizzy');
     this.sprite.setAngle(0);
     this.syncVisual();
-    // Se achica girando, destello, y aparece el árbol de Navidad
+    // Se achica girando y queda como un extraterrestre bebé que se va en su platillito
     this.scene.tweens.add({
       targets: this.sprite, scale: 0.1, angle: 360, duration: 700, delay: 300, ease: 'Quad.in',
       onComplete: () => {
-        this.sprite.setTexture('xmas-tree').setAngle(0);
-        playSfx(this.scene, 'tree');
-        this.scene.tweens.add({ targets: this.sprite, scale: 1, duration: 700, ease: 'Back.out' });
+        this.sprite.setTexture('boss1-baby').setAngle(0);
+        this.shadow.setVisible(false);
+        playSfx(this.scene, 'shrink');
+        this.scene.tweens.add({ targets: this.sprite, scale: 1, duration: 500, ease: 'Back.out' });
+        this.scene.tweens.add({
+          targets: this.sprite, y: this.sprite.y - 120, duration: 900, delay: 600, ease: 'Sine.inOut',
+          onComplete: () => this.scene.tweens.add({ targets: this.sprite, x: this.sprite.x + 900, y: -200, angle: -15, duration: 1400, ease: 'Quad.in' }),
+        });
         this.world.onBossDefeated();
       },
     });
@@ -98,7 +103,7 @@ export class Pumpkin extends Actor {
   }
 
   update(dt: number): void {
-    if (this.state === 'tree') return;
+    if (this.state === 'baby') return;
     if (this.state === 'intro') {
       this.syncVisual();
       return;
@@ -125,7 +130,7 @@ export class Pumpkin extends Actor {
             this.pose('spit');
           } else {
             this.state = 'telegraph';
-            this.t = d.gnomeWindup + 0.5;
+            this.t = d.alienWindup + 0.5;
             this.dir = hero.x >= this.x ? 1 : -1;
             this.pose('angry');
             playSfx(this.scene, 'alert');
@@ -149,11 +154,11 @@ export class Pumpkin extends Actor {
         this.sprite.angle += this.dir * 400 * dt;
         for (const h of this.world.heroes) {
           if (this.hitThisRoll.has(h)) continue;
-          if (Math.abs(h.x - this.x) < Pumpkin.HALF_W && Math.abs(h.y - this.y) < 70 && h.z < 200) {
+          if (Math.abs(h.x - this.x) < Gloton.HALF_W && Math.abs(h.y - this.y) < 70 && h.z < 200) {
             if (h.stun(this.x)) this.hitThisRoll.add(h);
           }
         }
-        const limit = this.dir > 0 ? this.world.arenaMax - Pumpkin.HALF_W : this.world.arenaMin + Pumpkin.HALF_W;
+        const limit = this.dir > 0 ? this.world.arenaMax - Gloton.HALF_W : this.world.arenaMin + Gloton.HALF_W;
         if ((this.dir > 0 && this.x >= limit) || (this.dir < 0 && this.x <= limit)) {
           this.x = limit;
           this.state = 'dizzy';
@@ -195,7 +200,7 @@ export class Pumpkin extends Actor {
   private spit(hero: Hero): void {
     const dir = hero.x >= this.x ? 1 : -1;
     playSfx(this.scene, 'throw');
-    this.world.spitSeeds(this.x + dir * 120, hero.y, dir * 320);
+    this.world.spitGoo(this.x + dir * 120, hero.y, dir * 320);
   }
 
   destroy(): void {

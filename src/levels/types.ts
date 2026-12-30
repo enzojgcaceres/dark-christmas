@@ -1,13 +1,13 @@
-// Datos de un nivel del taller. Las posiciones están en coordenadas del juego (1280x720).
+// Datos de un nivel en la nave. Las posiciones están en coordenadas del juego (1280x720).
 export interface LevelData {
   number: number;
   name: string;
   start: { x: number; y: number };
-  house: { x: number }; // casa de Papá Noel (la puerta es lo que se defiende)
+  ship: { x: number }; // casco de la nave (la compuerta es lo que se defiende)
   door: { x: number; y: number };
-  machine: { x: number }; // máquina de regalos
+  machine: { x: number }; // fábrica de asteroides
   lever: { x: number; y: number };
-  chute: { x: number; y: number }; // por dónde salen los regalos
-  bag: { x: number; y: number };
+  chute: { x: number; y: number }; // por dónde salen los asteroides
+  cannon: { x: number; y: number }; // cañón estelar que se carga
   boss: { name: string; tip: string };
 }

@@ -9,14 +9,14 @@ export interface HeroWorld {
   difficulty: DifficultySettings;
   minX(): number;
   maxX(): number;
-  // Botón de acción: palanca, bola de nieve o tirar un regalo (según dónde esté).
+  // Botón de acción: palanca, rayo o tirar un asteroide (según dónde esté).
   resolveAction(hero: Hero): void;
-  // Un gnomo lo mareó mientras llevaba un regalo.
-  onGiftDropped(hero: Hero): void;
+  // Un extraterrestre lo mareó mientras llevaba un asteroide.
+  onRockDropped(hero: Hero): void;
 }
 
-// Superduende: camina, salta, vuela en dos alturas, embiste y usa el botón de acción.
-// No pierde vidas: si un gnomo le pega, queda mareado un ratito.
+// Superhéroe: camina, salta, vuela en dos alturas, embiste y usa el botón de acción.
+// No pierde vidas: si un extraterrestre le pega, queda mareado un ratito.
 export class Hero extends Actor {
   facing = 1;
   vz = 0;
@@ -26,8 +26,8 @@ export class Hero extends Actor {
   dashT = 0;
   dizzyT = 0;
   invuln = 0;
-  carrying = -1; // color del regalo que lleva arriba de la cabeza (-1 = nada)
-  frozen = false; // durante escenas (Papá Noel, presentación del jefe)
+  carrying = -1; // asteroide que lleva arriba de la cabeza (-1 = nada)
+  frozen = false; // durante escenas (cañón, presentación del jefe)
   private knockVx = 0;
   private actionDone = true;
   private dashCd = 0;
@@ -38,7 +38,7 @@ export class Hero extends Actor {
 
   constructor(scene: Phaser.Scene, private world: HeroWorld, readonly key: string, x: number, y: number) {
     super(scene, x, y, `${key}-idle`, 1.1);
-    this.carryImg = scene.add.image(x, y, 'gift-0').setVisible(false);
+    this.carryImg = scene.add.image(x, y, 'rock-0').setVisible(false);
     for (let i = 0; i < 3; i++) this.dizzyStars.push(scene.add.image(x, y, 'dizzy-star').setVisible(false));
     this.syncVisual();
   }
@@ -55,7 +55,7 @@ export class Hero extends Actor {
     return this.dizzyT > 0;
   }
 
-  // Le pegó un gnomo o el jefe: queda mareado. Devuelve true si le afectó.
+  // Le pegó un extraterrestre o el jefe: queda mareado. Devuelve true si le afectó.
   stun(fromX: number): boolean {
     if (this.invuln > 0 || this.frozen) return false;
     this.dizzyT = this.world.difficulty.dizzyTime;
@@ -67,7 +67,7 @@ export class Hero extends Actor {
     playSfx(this.scene, 'hurt');
     this.scene.cameras.main.shake(120, 0.006);
     if (this.carrying >= 0) {
-      this.world.onGiftDropped(this);
+      this.world.onRockDropped(this);
       this.carrying = -1;
     }
     return true;
@@ -97,7 +97,7 @@ export class Hero extends Actor {
       playSfx(this.scene, 'dash');
     }
 
-    // Acción (palanca / bola de nieve / tirar regalo)
+    // Acción (palanca / rayo / tirar asteroide)
     if (canAct && inp.attackP && this.actionT <= 0 && this.dashT <= 0) {
       this.actionT = cfg.actionTime;
       this.actionDone = false;
@@ -185,10 +185,10 @@ export class Hero extends Actor {
     const bob = this.flying ? Math.sin(this.scene.time.now / 200) * 6 : 0;
     this.syncVisual(bob);
 
-    // Regalo arriba de la cabeza
+    // Asteroide arriba de la cabeza
     this.carryImg.setVisible(this.carrying >= 0);
     if (this.carrying >= 0) {
-      this.carryImg.setTexture(`gift-${this.carrying}`).setPosition(this.sprite.x, this.sprite.y - 270).setDepth(this.sprite.depth + 1);
+      this.carryImg.setTexture(`rock-${this.carrying}`).setPosition(this.sprite.x, this.sprite.y - 262).setDepth(this.sprite.depth + 1);
     }
     // Estrellitas de mareo
     this.dizzyStars.forEach((s, i) => {

@@ -4,7 +4,7 @@ const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Conte
 const b = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--enable-unsafe-swiftshader'] });
 const p = await b.newPage();
 await p.setViewport({ width: 1280, height: 720 });
-for (const n of [0, 1, 2]) {
+for (const n of [0, 1, 2, 3]) {
   await p.goto(`http://localhost:4173/?galeria=${n}`, { waitUntil: 'networkidle0' });
   await new Promise((r) => setTimeout(r, 500));
   await p.screenshot({ path: `screenshots/galeria-${n}.png` });
