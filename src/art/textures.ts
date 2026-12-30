@@ -120,6 +120,9 @@ export type HeroPose = 'idle' | 'walk' | 'action' | 'fly' | 'jump' | 'hurt' | 'c
 export const HERO_POSES: HeroPose[] = ['idle', 'walk', 'action', 'fly', 'jump', 'hurt', 'carry'];
 export const HERO_NAMES = ['akira', 'luka', 'suri', 'leon', 'vera'] as const;
 export type HeroName = (typeof HERO_NAMES)[number];
+// Lo que dispara cada héroe con el botón de acción (si no está, el rayo de energía)
+export const HERO_SHOT: Partial<Record<HeroName, string>> = { akira: 'shot-katana' };
+
 export const HERO_DISPLAY: Record<HeroName, string> = { akira: 'Akira', luka: 'Luka', suri: 'Suri', leon: 'León', vera: 'Vera' };
 
 export interface HeroLook {
@@ -137,7 +140,6 @@ export interface HeroLook {
   emblem: 'bolt' | 'star' | 'diamond' | 'heart' | 'none';
   belt: number;
   buckle: 'glow' | 'silver' | 'pouches';
-  hoodHair?: number; // pelo que asoma de la capucha (Akira)
   flameEdge?: number; // borde de color en las llamas de los ojos (Akira)
   swords?: number; // katanas en la espalda
   pads?: 'black' | 'gold'; // hombreras de armadura
@@ -149,9 +151,9 @@ export interface HeroLook {
 }
 
 export const LOOKS: Record<HeroName, HeroLook> = {
-  // Akira (según su imagen): ninja negro con armadura dorada, pelo rubio, dos katanas y un rayo.
+  // Akira (según su imagen): ninja negro con armadura dorada, dos katanas y un rayo. Tira katanas.
   akira: {
-    skin: 0x4a4a55, hair: 0x4a4a55, hairStyle: 'hood', hoodHair: 0xf5c842, suit: 0x3b3b45, suit2: 0x4d4d58,
+    skin: 0x4a4a55, hair: 0x4a4a55, hairStyle: 'hood', suit: 0x3b3b45, suit2: 0x4d4d58,
     accent: 0xf5c842, gloves: 0x18181e, boots: 0x18181e, mask: 0x08080c, cape: null, emblem: 'bolt',
     belt: 0xe9b730, buckle: 'pouches', flameEdge: 0xf5c842, swords: 2, pads: 'gold', bands: 0xe9b730, harness: true,
   },
@@ -269,15 +271,6 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
       c.arc(hx + dx, hy + dy, 7, 0.4, Math.PI * 1.6);
       c.stroke();
     }
-  }
-  if (l.hoodHair !== undefined) {
-    // Pelo rubio que asoma por arriba y atrás de la capucha
-    const g = radial(c, hx - 10, hy - 30, 60, l.hoodHair, 1.35, 0.6);
-    solid(c, [poly(c, [
-      [hx - 22, hy - 30], [hx - 35, hy - 44], [hx - 22, hy - 46], [hx - 16, hy - 59], [hx - 3, hy - 49], [hx + 7, hy - 60],
-      [hx + 14, hy - 47], [hx + 32, hy - 53], [hx + 27, hy - 36], [hx + 36, hy - 30], [hx + 22, hy - 23],
-      [hx - 29, hy - 1], [hx - 42, hy + 13], [hx - 36, hy - 7], [hx - 45, hy - 16], [hx - 32, hy - 20],
-    ])], g);
   }
 
   if (l.hairStyle === 'hood') {
@@ -1705,6 +1698,23 @@ export function generateTextures(scene: Phaser.Scene): void {
       c.ellipse(36, 13, 26, 7, 0, 0, TAU);
       c.fill();
     });
+  });
+  make(scene, 'shot-katana', 100, 24, (c) => {
+    // Katana arrojada (gira en el aire)
+    const g = c.createLinearGradient(0, 6, 0, 16);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(1, '#9aa3b8');
+    solid(c, [() => {
+      c.moveTo(30, 8);
+      c.lineTo(88, 8);
+      c.quadraticCurveTo(97, 10, 96, 14);
+      c.lineTo(30, 15);
+      c.closePath();
+    }], g, 1.5);
+    solid(c, [rrect(c, 24, 3, 6, 18, 2)], '#d8b64a', 1.5);
+    solid(c, [rrect(c, 3, 7, 22, 10, 3)], '#141218', 1.5);
+    c.fillStyle = '#d8b64a';
+    for (let i = 0; i < 3; i++) c.fillRect(7 + i * 6, 7, 2.5, 10);
   });
   make(scene, 'goo', 34, 34, (c) => {
     glow(c, '#7bff5a', 8, () => solid(c, [circ(c, 17, 17, 12)], radial(c, 17, 17, 12, 0x7bff5a), 2));

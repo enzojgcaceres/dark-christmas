@@ -10,7 +10,7 @@ import { playSfx } from '../audio/sfx';
 import { bigText } from './ui';
 import { LEVEL1 } from '../levels/level1';
 import type { LevelData } from '../levels/types';
-import { ROCK_COLORS } from '../art/textures';
+import { HERO_SHOT, ROCK_COLORS, type HeroName } from '../art/textures';
 
 export type BannerKind = 'big' | 'small' | 'boss';
 export type Phase = 'build' | 'fire' | 'bossIntro' | 'boss' | 'won';
@@ -159,8 +159,10 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
       this.pullLever();
       return;
     }
-    playSfx(this, 'zap');
-    this.projectiles.push(new Projectile(this, hero.x + hero.facing * 80, hero.y, hero.z + 130, hero.facing * PLAYER.raySpeed, 'ray'));
+    // Cada héroe dispara a su manera (Akira tira katanas infinitas); el efecto es el mismo
+    const shot = HERO_SHOT[hero.key as HeroName];
+    playSfx(this, shot ? 'swish' : 'zap');
+    this.projectiles.push(new Projectile(this, hero.x + hero.facing * 80, hero.y, hero.z + 130, hero.facing * PLAYER.raySpeed, 'ray', 0, shot));
   }
 
   canPull(): boolean {

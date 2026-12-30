@@ -199,7 +199,10 @@ try {
   await page.keyboard.press('KeyZ');
   await wait(120);
   const sb = await page.evaluate(() => L().projectiles.filter((p) => p.kind === 'ray').length);
+  const katanaShot = await page.evaluate(() => L().projectiles.some((p) => p.kind === 'ray' && p.sprite.texture.key === 'shot-katana'));
   check('Lejos de la máquina, el botón tira un rayo', sb === 1);
+  check('Akira tira katanas en vez de rayos', katanaShot);
+  await page.screenshot({ path: `${SHOTS}/03b-akira-katana.png` });
   await wait(800);
 
   // --- Extraterrestre: avisa y marea al héroe ---

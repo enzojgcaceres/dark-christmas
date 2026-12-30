@@ -5,8 +5,9 @@
   astucia y vuelo) defienden la nave **Titán** de los **extraterrestres malvados**, que
   quieren tomarla. Antes fue un juego navideño (commit `21cf0cf`).
 - **Héroes (elegibles):**
-  - **Akira** (según su imagen): ninja negro con armadura dorada en placas y aros, pelo
-    rubio que asoma de la capucha, dos katanas cruzadas, rayo dorado en el pecho.
+  - **Akira** (según su imagen): ninja negro con armadura dorada en placas y aros, llamas
+    doradas en los ojos, dos katanas cruzadas, rayo dorado en el pecho. Sin pelo a la vista.
+    En vez del rayo de energía **tira katanas** (infinitas, mismo efecto que el rayo).
   - **Luka** (según la foto del disfraz): ninja rojo, capucha que tapa la cara, ojos blancos
     con borde negro en llamas, hombreras negras, cinturón amarillo, una katana.
   - **Suri** (según su imagen): rulos castaños, antifaz de gata rosa, traje turquesa con
