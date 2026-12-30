@@ -138,6 +138,7 @@ export interface HeroLook {
   belt: number;
   buckle: 'glow' | 'silver' | 'pouches';
   hoodHair?: number; // pelo que asoma de la capucha (Akira)
+  flameEdge?: number; // borde de color en las llamas de los ojos (Akira)
   swords?: number; // katanas en la espalda
   pads?: 'black' | 'gold'; // hombreras de armadura
   bands?: number; // aros de armadura en brazos y piernas (Akira)
@@ -152,7 +153,7 @@ export const LOOKS: Record<HeroName, HeroLook> = {
   akira: {
     skin: 0x4a4a55, hair: 0x4a4a55, hairStyle: 'hood', hoodHair: 0xf5c842, suit: 0x3b3b45, suit2: 0x4d4d58,
     accent: 0xf5c842, gloves: 0x18181e, boots: 0x18181e, mask: 0x08080c, cape: null, emblem: 'bolt',
-    belt: 0xe9b730, buckle: 'pouches', swords: 2, pads: 'gold', bands: 0xe9b730, harness: true,
+    belt: 0xe9b730, buckle: 'pouches', flameEdge: 0xf5c842, swords: 2, pads: 'gold', bands: 0xe9b730, harness: true,
   },
   // Luka (según la foto del disfraz): ninja rojo, ojos blancos con llamas negras, katana.
   luka: {
@@ -273,9 +274,9 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
     // Pelo rubio que asoma por arriba y atrás de la capucha
     const g = radial(c, hx - 10, hy - 30, 60, l.hoodHair, 1.35, 0.6);
     solid(c, [poly(c, [
-      [hx - 30, hy - 30], [hx - 48, hy - 50], [hx - 30, hy - 52], [hx - 22, hy - 70], [hx - 4, hy - 56], [hx + 10, hy - 72],
-      [hx + 20, hy - 54], [hx + 44, hy - 62], [hx + 38, hy - 38], [hx + 50, hy - 30], [hx + 30, hy - 20],
-      [hx - 40, hy + 10], [hx - 58, hy + 30], [hx - 50, hy + 2], [hx - 62, hy - 10], [hx - 44, hy - 16],
+      [hx - 22, hy - 30], [hx - 35, hy - 44], [hx - 22, hy - 46], [hx - 16, hy - 59], [hx - 3, hy - 49], [hx + 7, hy - 60],
+      [hx + 14, hy - 47], [hx + 32, hy - 53], [hx + 27, hy - 36], [hx + 36, hy - 30], [hx + 22, hy - 23],
+      [hx - 29, hy - 1], [hx - 42, hy + 13], [hx - 36, hy - 7], [hx - 45, hy - 16], [hx - 32, hy - 20],
     ])], g);
   }
 
@@ -313,6 +314,12 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
       c.quadraticCurveTo(ex + side * 26, ey + 2, ex + side * 16, ey + 14);
       c.closePath();
       c.fill();
+      if (l.flameEdge !== undefined) {
+        c.strokeStyle = css(l.flameEdge, 1.1);
+        c.lineWidth = 2;
+        c.lineJoin = 'miter';
+        c.stroke();
+      }
       const top = mood === 'shout' ? -3 : -9;
       const lens = c.createLinearGradient(ex, ey - 10, ex, ey + 12);
       lens.addColorStop(0, '#ffffff');
