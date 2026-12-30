@@ -2,6 +2,8 @@
 const KEY = 'titanes-nivel';
 
 export function unlockedLevel(): number {
+  // En el servidor local (npm run dev) están todos abiertos, para probar
+  if (import.meta.env.DEV) return 99;
   try {
     return Math.max(1, Number(localStorage.getItem(KEY)) || 1);
   } catch {
