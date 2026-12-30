@@ -4,10 +4,14 @@
 - **Historia:** 5 **superhéroes** (tomaron "El suero de los Titanes": fuerza, velocidad,
   astucia y vuelo) defienden la nave **Titán** de los **extraterrestres malvados**, que
   quieren tomarla. Antes fue un juego navideño (commit `21cf0cf`).
-- **Héroes (elegibles):** **Akira** (supertigre blanco, traje blanco con rayas, capa azul),
-  **Luka** (ninja rojo según la foto del disfraz: capucha que tapa la cara, ojos blancos con
-  borde negro en llamas, hombreras negras, cinturón amarillo, katana), **Suri**, **León** y
-  **Vera** (la nena). Suri, León y Vera son provisorios hasta que el usuario mande sus fotos.
+- **Héroes (elegibles):**
+  - **Akira** (según su imagen): ninja negro con armadura dorada en placas y aros, pelo
+    rubio que asoma de la capucha, dos katanas cruzadas, rayo dorado en el pecho.
+  - **Luka** (según la foto del disfraz): ninja rojo, capucha que tapa la cara, ojos blancos
+    con borde negro en llamas, hombreras negras, cinturón amarillo, una katana.
+  - **Suri** (según su imagen): rulos castaños, antifaz de gata rosa, traje turquesa con
+    corazón brillante, pollera amarilla, capa y calzas magenta.
+  - **León** y **Vera** (la nena): provisorios hasta que el usuario mande sus imágenes.
   Las fotos no se copian al proyecto: los personajes se dibujan con código inspirados en ellas.
 - **Botón de acción (contextual):** al lado de la palanca y con la máquina libre → fabrica un
   asteroide (sale por el tobogán al cañón). Si no → rayo de energía. Si lleva un asteroide →
@@ -76,7 +80,7 @@
 2. ✅ (reemplazada) Nivel 1 de ciudad con monitos y Cangrejón: se cambió por la versión navideña.
 2b. ✅ (reemplazada) Nivel 1 navideño "El taller".
 2c. ✅ Nivel 1 espacial "La cubierta": 5 héroes, extraterrestres, cañón, Glotón Galáctico.
-   Pendiente: fotos de Akira, Suri, León y Vera para ajustar sus dibujos.
+   Pendiente: imágenes de León y Vera para ajustar sus dibujos.
 3. ✅ Elección de héroe (selector "¿Con quién jugás?"). Falta: multijugador local de 2 a 3.
 4. Niveles 2 a 4 con sus jefes.
 5. Presentación de Decimogorgon Beta 3 y pelea final con héroes de la máquina.

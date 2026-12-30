@@ -125,44 +125,56 @@ export const HERO_DISPLAY: Record<HeroName, string> = { akira: 'Akira', luka: 'L
 export interface HeroLook {
   skin: number;
   hair: number;
-  hairStyle: 'spiky' | 'mane' | 'bob' | 'ponytail' | 'hood';
-  suit: number; // traje
+  hairStyle: 'mane' | 'curly' | 'ponytail' | 'hood';
+  suit: number; // traje (y capucha, si tiene)
   suit2: number; // paneles del traje
-  accent: number; // cinturón, emblema y luces
+  legs?: number; // calzas (si no, el color del traje)
+  accent: number; // emblema y luces
   gloves: number;
   boots: number;
   mask: number;
   cape: number | null;
-  emblem: 'bolt' | 'star' | 'diamond' | 'none';
-  stripes?: boolean; // rayas de tigre (Akira)
-  ninja?: boolean; // hombreras, correas y katana (Luka)
+  emblem: 'bolt' | 'star' | 'diamond' | 'heart' | 'none';
+  belt: number;
+  buckle: 'glow' | 'silver' | 'pouches';
+  hoodHair?: number; // pelo que asoma de la capucha (Akira)
+  swords?: number; // katanas en la espalda
+  pads?: 'black' | 'gold'; // hombreras de armadura
+  bands?: number; // aros de armadura en brazos y piernas (Akira)
+  harness?: boolean; // correas doradas en el pecho (Akira)
+  straps?: boolean; // correas negras en el muslo (Luka)
+  skirt?: number; // pollera (Suri)
+  catMask?: boolean; // antifaz de gata (Suri)
 }
 
 export const LOOKS: Record<HeroName, HeroLook> = {
-  // Akira: el supertigre blanco. Traje blanco con rayas, capa azul.
+  // Akira (según su imagen): ninja negro con armadura dorada, pelo rubio, dos katanas y un rayo.
   akira: {
-    skin: 0xf3cfae, hair: 0xf4f6fb, hairStyle: 'spiky', suit: 0xe9edf5, suit2: 0xb9c6dc, accent: 0x35d0ff,
-    gloves: 0x1c2340, boots: 0x1c2340, mask: 0x2a6bff, cape: 0x1f4fd1, emblem: 'bolt', stripes: true,
+    skin: 0x4a4a55, hair: 0x4a4a55, hairStyle: 'hood', hoodHair: 0xf5c842, suit: 0x3b3b45, suit2: 0x4d4d58,
+    accent: 0xf5c842, gloves: 0x18181e, boots: 0x18181e, mask: 0x08080c, cape: null, emblem: 'bolt',
+    belt: 0xe9b730, buckle: 'pouches', swords: 2, pads: 'gold', bands: 0xe9b730, harness: true,
   },
-  // Luka: ninja rojo (según la foto). Capucha que tapa la cara, ojos blancos con llamas negras.
+  // Luka (según la foto del disfraz): ninja rojo, ojos blancos con llamas negras, katana.
   luka: {
     skin: 0xd3202a, hair: 0xd3202a, hairStyle: 'hood', suit: 0xd3202a, suit2: 0xa8141d, accent: 0xf2c230,
-    gloves: 0x18161f, boots: 0x18161f, mask: 0x111111, cape: null, emblem: 'none', ninja: true,
+    gloves: 0x18161f, boots: 0x18161f, mask: 0x111111, cape: null, emblem: 'none',
+    belt: 0xf2c230, buckle: 'silver', swords: 1, pads: 'black', straps: true,
   },
-  // Suri: superpantera azul metalizado (provisorio hasta su foto).
+  // Suri (según su imagen): rulos, antifaz de gata rosa, traje turquesa, corazón, pollera amarilla.
   suri: {
-    skin: 0xe2ad86, hair: 0x1a2250, hairStyle: 'bob', suit: 0x2f5fd8, suit2: 0xc8d3e8, accent: 0xff4fa3,
-    gloves: 0xc8d3e8, boots: 0xc8d3e8, mask: 0xff4fa3, cape: null, emblem: 'diamond',
+    skin: 0xe0ac86, hair: 0x5a3018, hairStyle: 'curly', suit: 0x17a99a, suit2: 0x7fe3d4, legs: 0x8c1d6a,
+    accent: 0xff5cb8, gloves: 0x9c1f70, boots: 0x9c1f70, mask: 0xff5cb8, cape: 0xa8236e, emblem: 'heart',
+    belt: 0x9c1f70, buckle: 'glow', skirt: 0xffc21f, catMask: true,
   },
-  // León: traje dorado, melena naranja (provisorio hasta su foto).
+  // León: traje dorado, melena naranja (provisorio hasta su imagen).
   leon: {
     skin: 0xb97a52, hair: 0xf07c1a, hairStyle: 'mane', suit: 0xe8a21c, suit2: 0xffd36b, accent: 0x9b4dff,
-    gloves: 0x5b2a9e, boots: 0x5b2a9e, mask: 0x7b2cbf, cape: 0x6a23b0, emblem: 'star',
+    gloves: 0x5b2a9e, boots: 0x5b2a9e, mask: 0x7b2cbf, cape: 0x6a23b0, emblem: 'star', belt: 0x5b2a9e, buckle: 'glow',
   },
-  // Vera: traje turquesa con magenta, cola de caballo (provisorio hasta su foto).
+  // Vera: traje violeta con naranja, cola de caballo (provisorio hasta su imagen).
   vera: {
-    skin: 0xf0c3a0, hair: 0x4a2516, hairStyle: 'ponytail', suit: 0x14a79a, suit2: 0x8ff0e2, accent: 0xff3fa4,
-    gloves: 0x8c1d5e, boots: 0x8c1d5e, mask: 0xff3fa4, cape: 0xc2186b, emblem: 'star',
+    skin: 0xf0c3a0, hair: 0x4a2516, hairStyle: 'ponytail', suit: 0x7b3fd6, suit2: 0xc9a8ff, accent: 0xffa62b,
+    gloves: 0x3a1f7a, boots: 0x3a1f7a, mask: 0xffa62b, cape: 0xff7a1f, emblem: 'star', belt: 0x3a1f7a, buckle: 'glow',
   },
 };
 
@@ -242,8 +254,29 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
       c.closePath();
     }], g);
     solid(c, [circ(c, hx - 34, hy - 26, 9)], css(l.accent));
-  } else if (l.hairStyle === 'bob') {
-    solid(c, [ell(c, hx - 4, hy + 2, 42, 44)], radial(c, hx - 4, hy, 44, l.hair, 1.5, 0.55));
+  } else if (l.hairStyle === 'curly') {
+    // Rulos largos hasta los hombros
+    const g = radial(c, hx - 6, hy + 10, 70, l.hair, 1.4, 0.55);
+    const lobes: (() => void)[] = [];
+    for (const [dx, dy, r] of [[-30, -34, 26], [6, -44, 26], [36, -30, 24], [-46, -6, 24], [44, -4, 22], [-50, 24, 22], [46, 24, 20],
+      [-48, 52, 20], [40, 50, 18], [-34, 72, 16], [-12, 28, 30]] as const) lobes.push(circ(c, hx + dx, hy + dy, r));
+    solid(c, lobes, g);
+    c.strokeStyle = css(l.hair, 1.5, 0.8);
+    c.lineWidth = 2.5;
+    for (const [dx, dy] of [[-44, -10], [-50, 26], [-44, 56], [42, 4], [40, 40], [-30, -40], [20, -46]] as const) {
+      c.beginPath();
+      c.arc(hx + dx, hy + dy, 7, 0.4, Math.PI * 1.6);
+      c.stroke();
+    }
+  }
+  if (l.hoodHair !== undefined) {
+    // Pelo rubio que asoma por arriba y atrás de la capucha
+    const g = radial(c, hx - 10, hy - 30, 60, l.hoodHair, 1.35, 0.6);
+    solid(c, [poly(c, [
+      [hx - 30, hy - 30], [hx - 48, hy - 50], [hx - 30, hy - 52], [hx - 22, hy - 70], [hx - 4, hy - 56], [hx + 10, hy - 72],
+      [hx + 20, hy - 54], [hx + 44, hy - 62], [hx + 38, hy - 38], [hx + 50, hy - 30], [hx + 30, hy - 20],
+      [hx - 40, hy + 10], [hx - 58, hy + 30], [hx - 50, hy + 2], [hx - 62, hy - 10], [hx - 44, hy - 16],
+    ])], g);
   }
 
   if (l.hairStyle === 'hood') {
@@ -267,7 +300,7 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
       c.scale(1.22, 1.22);
       const ex = 0;
       const ey = 0;
-      c.fillStyle = OL;
+      c.fillStyle = css(l.mask);
       c.beginPath();
       c.moveTo(ex - side * 4, ey + 15);
       c.quadraticCurveTo(ex - side * 22, ey + 6, ex - side * 18, ey - 10);
@@ -315,17 +348,29 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
   solid(c, [ell(c, hx - 31, hy + 2, 6, 10)], css(l.skin, 0.85), 2);
 
   // --- Antifaz ---
-  const mg = c.createLinearGradient(hx, hy - 16, hx, hy + 10);
+  const mg = c.createLinearGradient(hx, hy - 30, hx, hy + 12);
   mg.addColorStop(0, css(l.mask, 1.3));
-  mg.addColorStop(1, css(l.mask, 0.7));
-  solid(c, [() => {
-    c.moveTo(hx - 34, hy - 10);
-    c.quadraticCurveTo(hx + f, hy - 22, hx + 38, hy - 12);
-    c.lineTo(hx + 34, hy + 6);
-    c.quadraticCurveTo(hx + f + 14, hy + 12, hx + f + 2, hy + 4);
-    c.quadraticCurveTo(hx + f - 12, hy + 12, hx - 30, hy + 6);
-    c.closePath();
-  }], mg, 2);
+  mg.addColorStop(1, css(l.mask, 0.72));
+  if (l.catMask) {
+    solid(c, [() => {
+      c.moveTo(hx - 38, hy - 22);
+      c.quadraticCurveTo(hx + f, hy - 40, hx + 42, hy - 22);
+      c.quadraticCurveTo(hx + 46, hy, hx + 34, hy + 12);
+      c.quadraticCurveTo(hx + f + 12, hy + 16, hx + f + 2, hy + 8);
+      c.quadraticCurveTo(hx + f - 10, hy + 16, hx - 30, hy + 12);
+      c.quadraticCurveTo(hx - 42, hy, hx - 38, hy - 22);
+      c.closePath();
+    }], mg, 2.5);
+  } else {
+    solid(c, [() => {
+      c.moveTo(hx - 34, hy - 10);
+      c.quadraticCurveTo(hx + f, hy - 22, hx + 38, hy - 12);
+      c.lineTo(hx + 34, hy + 6);
+      c.quadraticCurveTo(hx + f + 14, hy + 12, hx + f + 2, hy + 4);
+      c.quadraticCurveTo(hx + f - 12, hy + 12, hx - 30, hy + 6);
+      c.closePath();
+    }], mg, 2);
+  }
   // Ojos
   for (const side of [-1, 1]) {
     const ex = hx + f + side * 14;
@@ -351,15 +396,17 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
     c.arc(ex + 3, ey - 1, 1.2, 0, TAU);
     c.fill();
   }
-  // Cejas decididas
-  c.strokeStyle = css(l.hair === 0xf4f6fb ? 0x9aa3b8 : l.hair, 0.7);
-  c.lineWidth = 4;
-  c.beginPath();
-  c.moveTo(hx + f - 24, hy - 21);
-  c.lineTo(hx + f - 6, hy - 17);
-  c.moveTo(hx + f + 6, hy - 17);
-  c.lineTo(hx + f + 24, hy - 22);
-  c.stroke();
+  // Cejas decididas (el antifaz de gata las tapa)
+  if (!l.catMask) {
+    c.strokeStyle = css(l.hair === 0xf4f6fb ? 0x9aa3b8 : l.hair, 0.7);
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(hx + f - 24, hy - 21);
+    c.lineTo(hx + f - 6, hy - 17);
+    c.moveTo(hx + f + 6, hy - 17);
+    c.lineTo(hx + f + 24, hy - 22);
+    c.stroke();
+  }
   // Nariz y boca
   c.strokeStyle = css(l.skin, 0.62);
   c.lineWidth = 2.5;
@@ -383,27 +430,47 @@ function drawHeroHead(c: C, l: HeroLook, hx: number, hy: number, mood: 'normal' 
 
   // --- Pelo de adelante ---
   const hg = radial(c, hx - 6, hy - 34, 34, l.hair, 1.35, 0.6);
-  if (l.hairStyle === 'spiky') {
-    solid(c, [poly(c, [
-      [hx - 36, hy - 8], [hx - 44, hy - 30], [hx - 30, hy - 34], [hx - 34, hy - 54], [hx - 14, hy - 44],
-      [hx - 8, hy - 66], [hx + 6, hy - 46], [hx + 22, hy - 62], [hx + 24, hy - 40], [hx + 44, hy - 46],
-      [hx + 36, hy - 24], [hx + 18, hy - 30], [hx + 6, hy - 22], [hx - 10, hy - 28], [hx - 24, hy - 20],
-    ])], hg);
-  } else if (l.hairStyle === 'mane') {
+  if (l.hairStyle === 'mane') {
     solid(c, [poly(c, [
       [hx - 34, hy - 10], [hx - 36, hy - 36], [hx - 16, hy - 50], [hx + 10, hy - 52], [hx + 34, hy - 40],
       [hx + 38, hy - 22], [hx + 20, hy - 32], [hx + 8, hy - 22], [hx - 6, hy - 32], [hx - 20, hy - 20],
-    ])], hg);
-  } else if (l.hairStyle === 'bob') {
-    solid(c, [poly(c, [
-      [hx - 38, hy + 14], [hx - 40, hy - 22], [hx - 20, hy - 46], [hx + 16, hy - 48], [hx + 38, hy - 30],
-      [hx + 40, hy - 14], [hx + 22, hy - 24], [hx + 2, hy - 20], [hx - 16, hy - 26], [hx - 26, hy - 10], [hx - 28, hy + 14],
     ])], hg);
   } else if (l.hairStyle === 'ponytail') {
     solid(c, [poly(c, [
       [hx - 34, hy - 6], [hx - 36, hy - 30], [hx - 16, hy - 48], [hx + 14, hy - 50], [hx + 36, hy - 34],
       [hx + 38, hy - 18], [hx + 24, hy - 28], [hx + 14, hy - 22], [hx - 2, hy - 30], [hx - 18, hy - 22], [hx - 26, hy - 6],
     ])], hg);
+  } else if (l.hairStyle === 'curly') {
+    solid(c, [circ(c, hx - 20, hy - 40, 15), circ(c, hx + 2, hy - 46, 15), circ(c, hx + 24, hy - 40, 14), circ(c, hx - 36, hy - 24, 12)], hg, 2.5);
+  }
+  if (l.catMask) {
+    // Orejas de gata, nariz y bigotes del antifaz
+    for (const [a, b, cc] of [[[hx - 36, hy - 22], [hx - 32, hy - 58], [hx - 8, hy - 34]], [[hx + 16, hy - 34], [hx + 38, hy - 58], [hx + 42, hy - 20]]] as const) {
+      solid(c, [poly(c, [a as unknown as P, b as unknown as P, cc as unknown as P])], mg, 2.5);
+      c.fillStyle = css(l.mask, 0.75);
+      c.beginPath();
+      c.moveTo((a[0] + b[0] + cc[0]) / 3 - 6, (a[1] + b[1] + cc[1]) / 3 + 6);
+      c.lineTo(b[0], b[1] + 10);
+      c.lineTo((a[0] + b[0] + cc[0]) / 3 + 6, (a[1] + b[1] + cc[1]) / 3 + 6);
+      c.fill();
+    }
+    c.fillStyle = css(l.mask, 0.55);
+    c.beginPath();
+    c.moveTo(hx + f - 3, hy + 4);
+    c.lineTo(hx + f + 7, hy + 4);
+    c.lineTo(hx + f + 2, hy + 9);
+    c.fill();
+    c.strokeStyle = css(l.mask, 0.45);
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (const s of [-1, 1]) {
+      const x0 = hx + f + 2 + s * 10;
+      c.moveTo(x0, hy + 6);
+      c.lineTo(x0 + s * 16, hy + 3);
+      c.moveTo(x0, hy + 8);
+      c.lineTo(x0 + s * 16, hy + 10);
+    }
+    c.stroke();
   }
 }
 
@@ -413,41 +480,64 @@ function emblemDraw(c: C, l: HeroLook, x: number, y: number): void {
   glow(c, css(l.accent, 1, 0.9), 12, () => {
     if (l.emblem === 'star') solid(c, [starPath(c, x, y, 12)], col, 2);
     else if (l.emblem === 'diamond') solid(c, [poly(c, [[x, y - 13], [x + 10, y], [x, y + 13], [x - 10, y]])], col, 2);
+    else if (l.emblem === 'heart') {
+      solid(c, [() => {
+        c.moveTo(x, y + 13);
+        c.bezierCurveTo(x - 18, y, x - 14, y - 15, x, y - 7);
+        c.bezierCurveTo(x + 14, y - 15, x + 18, y, x, y + 13);
+        c.closePath();
+      }], col, 2);
+      c.fillStyle = '#5a0c3a';
+      for (const s of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(x + s * 5, y - 1, 3, 2, 0, 0, TAU);
+        c.fill();
+      }
+    }
     else solid(c, [poly(c, [[x + 3, y - 14], [x - 8, y + 2], [x - 1, y + 2], [x - 4, y + 14], [x + 8, y - 3], [x + 1, y - 3]])], col, 2);
   });
 }
 
-// Raya de tigre que entra desde el borde de un brazo o una pierna
-function stripeOn(c: C, a: P, b: P, t: number, r: number): void {
+// Aro de armadura alrededor de un brazo o una pierna, en la posición t (0..1) del segmento
+function band(c: C, a: P, b: P, t: number, r: number, col: number, w = 8): void {
   const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-  const nx = -Math.sin(ang);
-  const ny = Math.cos(ang);
-  const x = a[0] + (b[0] - a[0]) * t;
-  const y = a[1] + (b[1] - a[1]) * t;
-  c.fillStyle = '#1c1f2b';
-  c.beginPath();
-  c.moveTo(x + nx * r, y + ny * r);
-  c.lineTo(x + nx * r + Math.cos(ang) * 7, y + ny * r + Math.sin(ang) * 7);
-  c.lineTo(x - nx * r * 0.1, y - ny * r * 0.1);
-  c.closePath();
-  c.fill();
+  c.save();
+  c.translate(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+  c.rotate(ang);
+  const g = c.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, css(col, 1.45));
+  g.addColorStop(0.5, css(col));
+  g.addColorStop(1, css(col, 0.6));
+  solid(c, [rrect(c, -w / 2, -r - 2, w, r * 2 + 4, 3)], g, 1.5);
+  c.restore();
+}
+
+function katana(c: C, angle: number): void {
+  c.save();
+  c.translate(128, 140);
+  c.rotate(angle);
+  solid(c, [rrect(c, -70, -5, 120, 10, 4)], '#22202b', 2);
+  solid(c, [rrect(c, 50, -6, 34, 12, 3)], '#141218', 2);
+  c.fillStyle = '#d8b64a';
+  for (let i = 0; i < 4; i++) c.fillRect(54 + i * 8, -6, 3, 12);
+  solid(c, [rrect(c, 44, -10, 6, 20, 2)], '#d8b64a', 2);
+  c.restore();
 }
 
 function drawHero(c: C, l: HeroLook, pose: HeroPose): void {
   const j = joints(pose);
   const flying = pose === 'fly';
   const airy = flying || pose === 'jump';
+  const legs = l.legs ?? l.suit;
+  const gold = l.bands;
 
-  // --- Katana en la espalda (Luka) ---
-  if (l.ninja) {
+  // --- Katanas en la espalda ---
+  if (l.swords) katana(c, -0.85);
+  if (l.swords && l.swords > 1) {
     c.save();
-    c.translate(128, 140);
-    c.rotate(-0.85);
-    solid(c, [rrect(c, -70, -5, 120, 10, 4)], '#22202b', 2);
-    solid(c, [rrect(c, 50, -6, 34, 12, 3)], '#141218', 2);
-    c.fillStyle = '#d8b64a';
-    for (let i = 0; i < 4; i++) c.fillRect(54 + i * 8, -6, 3, 12);
-    solid(c, [rrect(c, 44, -10, 6, 20, 2)], '#d8b64a', 2);
+    c.translate(256, 0);
+    c.scale(-1, 1);
+    katana(c, -0.85);
     c.restore();
   }
 
@@ -477,26 +567,27 @@ function drawHero(c: C, l: HeroLook, pose: HeroPose): void {
     }
   }
 
-  const back = (col: number) => (l.ninja ? col : col); // mismo color, el degradé hace la sombra
   // --- Pierna y brazo de atrás (más oscuros) ---
   c.save();
   c.filter = 'brightness(0.78)';
-  limb(c, j.hipL, j.kneeL, 15, 12, back(l.suit));
+  limb(c, j.hipL, j.kneeL, 15, 12, legs);
   boot(c, j.footL, j.kneeL, l.boots, flying);
+  if (gold !== undefined) band(c, j.kneeL, j.footL, 0.35, 11, gold);
   limb(c, j.shL, j.elL, 13, 11, l.suit);
   limb(c, j.elL, j.haL, 11, 9, l.suit);
+  if (gold !== undefined) band(c, j.elL, j.haL, 0.45, 10, gold);
   glove(c, j.haL, l.gloves);
-  if (l.ninja) shoulderPad(c, j.shL, j.elL);
+  if (l.pads) shoulderPad(c, j.shL, j.elL, l.pads);
   c.restore();
 
   // --- Pierna de adelante ---
-  limb(c, j.hipR, j.kneeR, 15, 12, l.suit);
+  limb(c, j.hipR, j.kneeR, 15, 12, legs);
   boot(c, j.footR, j.kneeR, l.boots, flying);
-  if (l.stripes) {
-    stripeOn(c, j.hipR, j.kneeR, 0.35, 15);
-    stripeOn(c, j.hipR, j.kneeR, 0.7, 13);
+  if (gold !== undefined) {
+    band(c, j.kneeR, j.footR, 0.35, 11, gold);
+    band(c, j.hipR, j.kneeR, 0.45, 14, gold);
   }
-  if (l.ninja) {
+  if (l.straps) {
     // Correas negras en el muslo
     for (const t of [0.3, 0.7]) {
       const x = j.hipR[0] + (j.kneeR[0] - j.hipR[0]) * t;
@@ -527,7 +618,7 @@ function drawHero(c: C, l: HeroLook, pose: HeroPose): void {
   c.beginPath();
   torso();
   c.clip();
-  // paneles del traje: pecho y costados
+  // paneles del traje: pecho
   c.fillStyle = css(l.suit2, 1, 0.85);
   c.beginPath();
   c.moveTo(102, 112);
@@ -549,24 +640,32 @@ function drawHero(c: C, l: HeroLook, pose: HeroPose): void {
     c.lineTo(140, yy);
   }
   c.stroke();
-  if (l.stripes) {
-    c.fillStyle = '#1c1f2b';
-    for (const [y, s] of [[124, 1], [146, 1], [136, -1], [158, -1]] as const) {
-      const x0 = s > 0 ? 82 : 174;
-      c.beginPath();
-      c.moveTo(x0, y - 6);
-      c.lineTo(x0 + s * 26, y);
-      c.lineTo(x0, y + 6);
-      c.fill();
-    }
-  }
   // brillo
   c.fillStyle = 'rgba(255,255,255,0.18)';
   c.beginPath();
   c.ellipse(108, 124, 16, 8, -0.4, 0, TAU);
   c.fill();
+  if (l.harness && gold !== undefined) {
+    // Correas doradas que enmarcan el rayo del pecho
+    const hg = c.createLinearGradient(90, 110, 166, 170);
+    hg.addColorStop(0, css(gold, 1.4));
+    hg.addColorStop(1, css(gold, 0.7));
+    c.strokeStyle = OL;
+    c.lineWidth = 11;
+    c.beginPath();
+    c.moveTo(100, 108);
+    c.quadraticCurveTo(96, 140, 110, 164);
+    c.moveTo(156, 108);
+    c.quadraticCurveTo(160, 140, 146, 164);
+    c.moveTo(102, 128);
+    c.lineTo(154, 128);
+    c.stroke();
+    c.strokeStyle = hg;
+    c.lineWidth = 7;
+    c.stroke();
+  }
   c.restore();
-  if (l.ninja) {
+  if (l.pads === 'black') {
     // Cruce del gi ninja
     c.strokeStyle = css(l.suit, 0.5);
     c.lineWidth = 3;
@@ -579,17 +678,43 @@ function drawHero(c: C, l: HeroLook, pose: HeroPose): void {
   }
 
   // Cinturón
-  solid(c, [rrect(c, 101, 166, 54, 11, 4)], l.ninja ? css(l.accent) : css(l.gloves), 2);
-  if (l.ninja) {
+  const bg = c.createLinearGradient(0, 166, 0, 177);
+  bg.addColorStop(0, css(l.belt, 1.3));
+  bg.addColorStop(1, css(l.belt, 0.75));
+  solid(c, [rrect(c, 101, 166, 54, 11, 4)], bg, 2);
+  if (l.buckle === 'silver') {
     solid(c, [rrect(c, 120, 164, 16, 15, 3)], '#c7ccd6', 2);
-    c.fillStyle = css(l.accent);
+    c.fillStyle = css(l.belt);
     c.fillRect(124, 168, 8, 7);
+  } else if (l.buckle === 'pouches') {
+    solid(c, [rrect(c, 118, 163, 20, 16, 3)], css(l.belt, 1.25), 2);
+    for (const x of [104, 140]) solid(c, [rrect(c, x, 164, 11, 14, 2)], css(l.belt, 0.95), 1.5);
   } else {
     glow(c, css(l.accent), 10, () => solid(c, [circ(c, 128, 171, 6)], css(l.accent, 1.2), 2));
   }
+  // Pollera
+  if (l.skirt !== undefined) {
+    const sg = c.createLinearGradient(100, 176, 160, 204);
+    sg.addColorStop(0, css(l.skirt, 1.25));
+    sg.addColorStop(1, css(l.skirt, 0.75));
+    solid(c, [() => {
+      c.moveTo(102, 176);
+      c.lineTo(154, 176);
+      c.quadraticCurveTo(166, 192, 170, 204);
+      c.quadraticCurveTo(128, 212, 86, 204);
+      c.quadraticCurveTo(90, 192, 102, 176);
+      c.closePath();
+    }], sg, 2.5);
+    c.strokeStyle = css(l.skirt, 0.7);
+    c.lineWidth = 2;
+    c.beginPath();
+    for (const x of [112, 128, 144]) {
+      c.moveTo(x, 182);
+      c.lineTo(x + (x - 128) * 0.3, 204);
+    }
+    c.stroke();
+  }
   emblemDraw(c, l, 128, 128);
-
-  // Hombrera de atrás (ninja)
 
   // Cuello
   solid(c, [rrect(c, 117, 92, 22, 20, 6)], l.hairStyle === 'hood' ? css(l.suit, 0.85) : css(l.skin, 0.88), 2);
@@ -602,24 +727,23 @@ function drawHero(c: C, l: HeroLook, pose: HeroPose): void {
   limb(c, j.shR, j.elR, 14, 11, l.suit);
   limb(c, j.elR, j.haR, 11, 9, l.suit);
   solid(c, [circ(c, j.shR[0], j.shR[1] + 2, 15)], radial(c, j.shR[0], j.shR[1], 15, l.suit));
-  if (l.stripes) {
-    stripeOn(c, j.shR, j.elR, 0.55, 13);
-    stripeOn(c, j.elR, j.haR, 0.5, 11);
-  }
-  if (!l.ninja && !l.stripes) {
+  if (gold !== undefined) {
+    for (const t of [0.35, 0.6, 0.85]) band(c, j.shR, j.elR, t, 13, gold);
+    band(c, j.elR, j.haR, 0.5, 11, gold);
+  } else if (!l.pads) {
     // muñequera
-    const t = 0.72;
-    const x = j.elR[0] + (j.haR[0] - j.elR[0]) * t;
-    const y = j.elR[1] + (j.haR[1] - j.elR[1]) * t;
+    const x = j.elR[0] + (j.haR[0] - j.elR[0]) * 0.72;
+    const y = j.elR[1] + (j.haR[1] - j.elR[1]) * 0.72;
     solid(c, [circ(c, x, y, 10)], css(l.gloves, 0.9), 2);
   }
   glove(c, j.haR, l.gloves, 12);
-  if (l.ninja) shoulderPad(c, j.shR, j.elR);
+  if (l.pads) shoulderPad(c, j.shR, j.elR, l.pads);
 }
 
-// Hombrera de armadura negra en placas que bajan por el brazo (como en el disfraz de Luka)
-function shoulderPad(c: C, sh: P, el: P): void {
+// Hombrera de armadura en placas que bajan por el brazo (negra en Luka, dorada en Akira)
+function shoulderPad(c: C, sh: P, el: P, kind: 'black' | 'gold'): void {
   const ang = Math.atan2(el[1] - sh[1], el[0] - sh[0]);
+  const cols = kind === 'gold' ? ['#fff0a0', '#e9b730', '#8a5e10'] : ['#5a5666', '#2a2733', '#0f0d14'];
   c.save();
   c.translate(sh[0], sh[1]);
   c.rotate(ang - Math.PI / 2);
@@ -627,9 +751,9 @@ function shoulderPad(c: C, sh: P, el: P): void {
     const y = -8 + i * 11;
     const w = 19 - i * 1.5;
     const g = c.createLinearGradient(-w, 0, w, 0);
-    g.addColorStop(0, '#5a5666');
-    g.addColorStop(0.5, '#2a2733');
-    g.addColorStop(1, '#0f0d14');
+    g.addColorStop(0, cols[0]);
+    g.addColorStop(0.5, cols[1]);
+    g.addColorStop(1, cols[2]);
     solid(c, [() => {
       c.moveTo(-w, y + 4);
       c.quadraticCurveTo(0, y - 8, w, y + 4);
