@@ -7,6 +7,14 @@ import { playSfx } from '../audio/sfx';
 
 type TouchAction = 'attack' | 'jump' | 'fly' | 'dash';
 
+interface VictoryInfo {
+  stars: number;
+  time: number;
+  bonus: number;
+  level: number;
+  next: number; // 0 si era el último nivel
+}
+
 interface TouchButton {
   action: TouchAction;
   x: number;
@@ -72,7 +80,7 @@ export class UIScene extends Phaser.Scene {
     }, this.registry.events);
     on('changedata-phase', (_p: unknown, v: string) => this.giftsGroup.forEach((o) => (o as Phaser.GameObjects.Image).setVisible(v === 'build')), this.registry.events);
     on('banner', (text: string, kind: BannerKind, sub: string) => this.showBanner(text, kind, sub), this.game.events);
-    on('victory', (r: { stars: number; time: number; bonus: number }) => this.showVictory(r), this.game.events);
+    on('victory', (r: VictoryInfo) => this.showVictory(r), this.game.events);
     this.events.once('shutdown', () => {
       this.offs.forEach((f) => f());
       this.offs = [];
@@ -105,14 +113,14 @@ export class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: parts, alpha: 0, duration: 300, delay: stay, onComplete: () => parts.forEach((p) => p.destroy()) });
   }
 
-  private showVictory(r: { stars: number; time: number; bonus: number }): void {
+  private showVictory(r: VictoryInfo): void {
     this.victoryShown = true;
     const panel = this.add.graphics().setDepth(200);
     panel.fillStyle(0x0b0f2e, 0.85);
     panel.lineStyle(4, 0x5fe3ff, 0.9);
     panel.strokeRoundedRect(240, 110, 800, 500, 40);
     panel.fillRoundedRect(240, 110, 800, 500, 40);
-    const title = bigText(this, GAME_W / 2, 190, '¡GANASTE EL NIVEL 1!', 64, '#ffd23f').setDepth(201);
+    const title = bigText(this, GAME_W / 2, 190, `¡GANASTE EL NIVEL ${r.level}!`, 64, '#ffd23f').setDepth(201);
     this.tweens.add({ targets: title, scale: 1.08, duration: 500, yoyo: true, repeat: -1 });
     this.add.image(GAME_W / 2 - 90, 300, 'star').setScale(2.4).setDepth(201);
     bigText(this, GAME_W / 2 + 40, 304, `${r.stars}`, 72, '#ffd23f').setDepth(201);
@@ -129,8 +137,20 @@ export class UIScene extends Phaser.Scene {
       this.scene.stop('Level');
       this.scene.start('Title');
     };
-    button(this, GAME_W / 2 - 190, 530, 340, 90, 'Otra vez', 0x66bb6a, again).setDepth(202).setName('btn-again');
-    button(this, GAME_W / 2 + 190, 530, 340, 90, 'Menú', 0xff8a3d, menu).setDepth(202).setName('btn-menu');
+    if (r.next) {
+      const next = () => {
+        playSfx(this, 'click');
+        this.registry.set('level', r.next);
+        this.scene.stop('UI');
+        this.scene.get('Level').scene.restart();
+      };
+      button(this, GAME_W / 2 - 250, 530, 230, 84, 'Otra vez', 0x66bb6a, again).setDepth(202).setName('btn-again');
+      button(this, GAME_W / 2, 530, 230, 84, 'Siguiente', 0x2fa6ff, next).setDepth(202).setName('btn-next');
+      button(this, GAME_W / 2 + 250, 530, 230, 84, 'Menú', 0xff8a3d, menu).setDepth(202).setName('btn-menu');
+    } else {
+      button(this, GAME_W / 2 - 190, 530, 340, 90, 'Otra vez', 0x66bb6a, again).setDepth(202).setName('btn-again');
+      button(this, GAME_W / 2 + 190, 530, 340, 90, 'Menú', 0xff8a3d, menu).setDepth(202).setName('btn-menu');
+    }
   }
 
   // ---------- Controles táctiles ----------

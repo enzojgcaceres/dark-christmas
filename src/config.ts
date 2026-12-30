@@ -27,6 +27,13 @@ export interface DifficultySettings {
   bossRollSpeed: number;
   bossSpits: boolean; // el jefe escupe baba
   timeBonus: [number, number][]; // [segundos, estrellas]: más rápido = más estrellas
+  teleChance: number; // nivel 2+: probabilidad de que venga un teletransportador
+  teleWarn: number; // segundos que se ve el círculo antes de que aparezca
+  medusaHighZ: number; // altura a la que flota el Medusón (más bajo = más fácil)
+  medusaFloatTime: number; // segundos flotando entre latigazos
+  medusaRest: number; // segundos que se queda abajo después del latigazo
+  zapWarn: number; // aviso de los círculos antes del latigazo
+  zapCircles: number; // cuántos círculos marca
 }
 
 export const DIFFICULTY: Record<Difficulty, DifficultySettings> = {
@@ -36,6 +43,8 @@ export const DIFFICULTY: Record<Difficulty, DifficultySettings> = {
     alienSpeed: 55, alienHits: 2, alienWindup: 1.0, spawnEvery: 7, maxAliens: 3, ufoChance: 0.15,
     bossHp: 6, bossRollSpeed: 480, bossSpits: false,
     timeBonus: [[80, 15], [140, 8], [9999, 3]],
+    teleChance: 0.2, teleWarn: 1.6,
+    medusaHighZ: 90, medusaFloatTime: 4, medusaRest: 3.5, zapWarn: 1.7, zapCircles: 2,
   },
   grandes: {
     label: 'Grandes (6-9)', rockGoal: 20, productionTime: 1.8, dizzyTime: 2,
@@ -43,6 +52,8 @@ export const DIFFICULTY: Record<Difficulty, DifficultySettings> = {
     alienSpeed: 75, alienHits: 3, alienWindup: 0.65, spawnEvery: 4.5, maxAliens: 5, ufoChance: 0.3,
     bossHp: 10, bossRollSpeed: 650, bossSpits: true,
     timeBonus: [[110, 15], [180, 8], [9999, 3]],
+    teleChance: 0.3, teleWarn: 1.1,
+    medusaHighZ: 110, medusaFloatTime: 2.8, medusaRest: 2.4, zapWarn: 1.1, zapCircles: 3,
   },
 };
 

@@ -3,12 +3,15 @@ import { DIFFICULTY, GAME_H, GAME_W, GROUND_BOTTOM, GROUND_TOP, PLAYER, type Dif
 import { Controls } from '../input/controls';
 import { Hero, type HeroWorld } from '../entities/Hero';
 import { Alien, type AlienWorld } from '../entities/Alien';
-import { Gloton, type BossWorld } from '../entities/Gloton';
+import { Gloton } from '../entities/Gloton';
+import { Medusa } from '../entities/Medusa';
+import type { BossActor, BossWorld } from '../entities/Boss';
 import { Projectile, type ShotLook } from '../entities/Projectile';
 import { Pickup } from '../entities/Pickup';
 import { playSfx, type SfxName } from '../audio/sfx';
 import { bigText } from './ui';
-import { LEVEL1 } from '../levels/level1';
+import { LEVELS } from '../levels';
+import { unlockLevel } from '../progress';
 import type { LevelData } from '../levels/types';
 import { ROCK_COLORS } from '../art/textures';
 
@@ -32,7 +35,7 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
   aliens: Alien[] = [];
   projectiles: Projectile[] = [];
   pickups: Pickup[] = [];
-  boss: Gloton | null = null;
+  boss: BossActor | null = null;
   rocks: number[] = []; // asteroides cargados en el cañón (tipo de cada uno)
   machineT = 0; // > 0 mientras la máquina fabrica
   elapsed = 0; // segundos de la etapa de fabricar
@@ -41,6 +44,8 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
   arenaMax = GAME_W;
   door = { x: 0, y: 0 };
   private spawnT = 3;
+  private pendingTele = 0;
+  private flyHintT = 0;
   private controls!: Controls;
   private machineImg!: Phaser.GameObjects.Image;
   private leverImg!: Phaser.GameObjects.Image;
@@ -56,7 +61,8 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
   create(): void {
     const d = (this.registry.get('difficulty') as Difficulty) ?? 'grandes';
     this.difficulty = DIFFICULTY[d];
-    this.level = LEVEL1;
+    const n = (this.registry.get('level') as number) ?? 1;
+    this.level = LEVELS[Phaser.Math.Clamp(n, 1, LEVELS.length) - 1];
     this.phase = 'build';
     this.aliens = [];
     this.projectiles = [];
@@ -67,6 +73,8 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
     this.elapsed = 0;
     this.timeBonus = 0;
     this.spawnT = 3;
+    this.pendingTele = 0;
+    this.flyHintT = 0;
     this.door = { ...this.level.door };
     this.registry.set('stars', 0);
     this.registry.set('rocks', 0);
@@ -105,10 +113,23 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
       scale: { min: 0.5, max: 1.4 }, alpha: { start: 0.7, end: 0.2 }, frequency: 90, quantity: 1,
     }).setDepth(-90);
     // Estructuras de la nave al fondo
-    const towers: [string, number][] = [['tower-a', 420], ['tower-b', 560], ['tower-a', 980], ['tower-b', 1120], ['tower-b', 1230]];
-    for (const [key, x] of towers) this.add.image(x, GROUND_TOP + 4, key).setOrigin(0.5, 1).setDepth(-50);
-    this.add.tileSprite(0, GROUND_TOP - 14, GAME_W, 32, 'rail').setOrigin(0, 0).setDepth(-10);
-    this.add.tileSprite(0, GROUND_TOP + 16, GAME_W, GAME_H - GROUND_TOP, 'deck').setOrigin(0, 0).setDepth(-20);
+    if (L.theme === 'engines') {
+      // Sala de motores: motores gigantes encendidos que largan fuego hacia arriba
+      for (const x of [470, 760, 1050]) {
+        this.add.image(x, GROUND_TOP + 6, 'engine').setOrigin(0.5, 1).setDepth(-50);
+        this.add.particles(x, GROUND_TOP - 334, 'fire', {
+          x: { min: -60, max: 60 }, speedY: { min: -260, max: -140 }, speedX: { min: -20, max: 20 }, lifespan: 600,
+          scale: { start: 1.6, end: 0 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD', frequency: 30,
+        }).setDepth(-51);
+      }
+      this.add.tileSprite(0, GROUND_TOP - 14, GAME_W, 32, 'rail-orange').setOrigin(0, 0).setDepth(-10);
+      this.add.tileSprite(0, GROUND_TOP + 16, GAME_W, GAME_H - GROUND_TOP, 'grate').setOrigin(0, 0).setDepth(-20);
+    } else {
+      const towers: [string, number][] = [['tower-a', 420], ['tower-b', 560], ['tower-a', 980], ['tower-b', 1120], ['tower-b', 1230]];
+      for (const [key, x] of towers) this.add.image(x, GROUND_TOP + 4, key).setOrigin(0.5, 1).setDepth(-50);
+      this.add.tileSprite(0, GROUND_TOP - 14, GAME_W, 32, 'rail').setOrigin(0, 0).setDepth(-10);
+      this.add.tileSprite(0, GROUND_TOP + 16, GAME_W, GAME_H - GROUND_TOP, 'deck').setOrigin(0, 0).setDepth(-20);
+    }
 
     // Nave, máquina, palanca y cañón (se ordenan por profundidad como los personajes)
     const shipBase = GROUND_TOP + 40;
@@ -307,9 +328,35 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
   }
 
   private spawnAlien(): void {
-    const kind = Math.random() < this.difficulty.ufoChance ? 'ufo' : 'walker';
+    const r = Math.random();
+    const d = this.difficulty;
+    if (this.level.teleport && r < d.teleChance) {
+      this.spawnTeleporter();
+      return;
+    }
+    const kind = r < (this.level.teleport ? d.teleChance : 0) + d.ufoChance ? 'ufo' : 'walker';
     const y = Phaser.Math.Between(GROUND_TOP + 40, GROUND_BOTTOM - 30);
     this.aliens.push(new Alien(this, this, kind, GAME_W + 80, y));
+  }
+
+  // Teletransportador: primero un círculo celeste en el piso (cerca del cañón) y después aparece
+  spawnTeleporter(x = Phaser.Math.Between(880, 1180), y = Phaser.Math.Between(GROUND_TOP + 50, GROUND_BOTTOM - 30)): void {
+    const ring = this.add.image(x, y, 'warn-tele').setDepth(2).setScale(0.3);
+    this.pendingTele += 1;
+    playSfx(this, 'beam');
+    this.tweens.add({ targets: ring, scale: 1, duration: 300, ease: 'Back.out' });
+    this.tweens.add({ targets: ring, angle: 360, duration: this.difficulty.teleWarn * 1000 });
+    this.time.delayedCall(this.difficulty.teleWarn * 1000, () => {
+      this.pendingTele -= 1;
+      ring.destroy();
+      if (this.phase !== 'build') return;
+      this.burst(x, y - 100, 'spark', 16);
+      playSfx(this, 'magic');
+      const a = new Alien(this, this, 'tele', x, y);
+      a.sprite.setScale(0.1, 2);
+      this.tweens.add({ targets: a.sprite, scaleX: 1, scaleY: 1, duration: 280, ease: 'Back.out' });
+      this.aliens.push(a);
+    });
   }
 
   // ---------- Cañón estelar ----------
@@ -384,7 +431,7 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
       targets: saucer, x: bx, duration: 1200, ease: 'Sine.out',
       onComplete: () => {
         this.tweens.add({ targets: beam, alpha: 1, duration: 300 });
-        const boss = new Gloton(this, this, bx, by);
+        const boss: BossActor = this.level.boss.kind === 'medusa' ? new Medusa(this, this, bx, by) : new Gloton(this, this, bx, by);
         boss.z = 520;
         boss.sprite.setAlpha(0);
         boss.syncVisual();
@@ -447,7 +494,9 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
       playSfx(this, 'win');
       this.heroes.forEach((h) => (h.frozen = true));
       this.registry.set('stars', (this.registry.get('stars') as number) + this.timeBonus);
-      this.game.events.emit('victory', { stars: this.registry.get('stars'), time: this.elapsed, bonus: this.timeBonus });
+      const next = this.level.number < LEVELS.length ? this.level.number + 1 : 0;
+      if (next) unlockLevel(next);
+      this.game.events.emit('victory', { stars: this.registry.get('stars'), time: this.elapsed, bonus: this.timeBonus, level: this.level.number, next });
     });
   }
 
@@ -483,7 +532,7 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
       this.elapsed += dt;
       this.registry.set('time', this.elapsed);
       this.spawnT -= dt;
-      const active = this.aliens.filter((g) => g.active).length;
+      const active = this.aliens.filter((g) => g.active).length + this.pendingTele;
       if (this.spawnT <= 0 && active < this.difficulty.maxAliens) {
         this.spawnAlien();
         this.spawnT = this.difficulty.spawnEvery * Phaser.Math.FloatBetween(0.8, 1.2);
@@ -492,6 +541,7 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
     }
     this.aliens = this.aliens.filter((g) => g.state !== 'gone');
     this.boss?.update(dt);
+    this.flyHintT = Math.max(0, this.flyHintT - dt);
 
     // Proyectiles
     for (const p of this.projectiles) {
@@ -532,7 +582,13 @@ export class LevelScene extends Phaser.Scene implements HeroWorld, AlienWorld, B
       }
     }
     const b = this.boss;
-    if (b && b.alive && b.state !== 'intro' && Math.abs(p.x - b.x) < Gloton.HALF_W && Math.abs(p.y - b.y) < Gloton.HALF_D + 30 && p.z < Gloton.HEIGHT) {
+    if (b && b instanceof Medusa && p.kind === 'rock' && !b.hitTest(p.x, p.y, p.z) && b.alive && Math.abs(p.x - b.x) < 60
+      && Math.abs(p.y - b.y) < Medusa.HALF_D && p.z < b.z + Medusa.BODY_FROM && this.flyHintT <= 0) {
+      // Pasó por abajo del Medusón: hay que volar
+      this.flyHintT = 4;
+      this.banner('¡Volá para pegarle!', 'small');
+    }
+    if (b && b.hitTest(p.x, p.y, p.z)) {
       if (p.kind === 'rock') {
         // El asteroide explota siempre; solo le saca vida si no está hecho bola
         this.explosion(p.x, p.y - p.z);

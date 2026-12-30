@@ -5,7 +5,7 @@ import type { Hero } from './Hero';
 import type { AlienPose } from '../art/textures';
 import { playSfx } from '../audio/sfx';
 
-export type AlienKind = 'walker' | 'ufo';
+export type AlienKind = 'walker' | 'ufo' | 'tele';
 
 export interface AlienWorld {
   heroes: Hero[];
@@ -37,7 +37,7 @@ export class Alien extends Actor {
   private carryImg: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, private world: AlienWorld, readonly kind: AlienKind, x: number, y: number) {
-    super(scene, x, y, kind === 'ufo' ? 'ufo-idle' : 'alien-idle', 0.9);
+    super(scene, x, y, kind === 'ufo' ? 'ufo-idle' : kind === 'tele' ? 'alient-idle' : 'alien-idle', 0.9);
     if (kind === 'ufo') this.z = UFO_Z;
     this.cooldown = Phaser.Math.FloatBetween(0.5, 1.5);
     this.bang = scene.add
@@ -54,7 +54,7 @@ export class Alien extends Actor {
   }
 
   private get prefix(): string {
-    return this.kind === 'ufo' ? 'ufo' : 'alien';
+    return this.kind === 'ufo' ? 'ufo' : this.kind === 'tele' ? 'alient' : 'alien';
   }
 
   private pose(p: AlienPose): void {
@@ -125,7 +125,7 @@ export class Alien extends Actor {
       case 'walk': {
         this.facing = door.x < this.x ? -1 : 1;
         // ¿Hay un héroe en el camino? Le avisa y le pega.
-        const blocker = this.kind === 'walker' ? this.world.heroes.find((h) => {
+        const blocker = this.kind !== 'ufo' ? this.world.heroes.find((h) => {
           const dx = (h.x - this.x) * this.facing;
           return dx > 0 && dx < 140 && Math.abs(h.y - this.y) < 50 && h.z < 100 && !h.dizzy && !h.frozen;
         }) : undefined;

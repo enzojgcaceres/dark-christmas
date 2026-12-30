@@ -1,25 +1,16 @@
 import Phaser from 'phaser';
 import { Actor } from './Actor';
-import { FONT, GROUND_BOTTOM, GROUND_TOP, type DifficultySettings } from '../config';
+import { FONT, GROUND_BOTTOM, GROUND_TOP } from '../config';
 import type { Hero } from './Hero';
 import type { BossPose } from '../art/textures';
 import { playSfx } from '../audio/sfx';
-
-export interface BossWorld {
-  heroes: Hero[];
-  difficulty: DifficultySettings;
-  arenaMin: number;
-  arenaMax: number;
-  spitGoo(x: number, y: number, vx: number): void;
-  onBossHit(hp: number, max: number): void;
-  onBossDefeated(): void;
-}
+import { babyExit, type BossActor, type BossWorld } from './Boss';
 
 type State = 'intro' | 'walk' | 'telegraph' | 'roll' | 'dizzy' | 'spit' | 'baby';
 
 // Jefe 1: Glotón Galáctico. Se hace bola y rueda para aplastar héroes; si choca con el borde
 // queda mareado. Se le gana tirándole asteroides; al final queda como un bebé en su platillito.
-export class Gloton extends Actor {
+export class Gloton extends Actor implements BossActor {
   static readonly HALF_W = 150;
   static readonly HALF_D = 60;
   static readonly HEIGHT = 340;
@@ -80,21 +71,11 @@ export class Gloton extends Actor {
     this.pose('dizzy');
     this.sprite.setAngle(0);
     this.syncVisual();
-    // Se achica girando y queda como un extraterrestre bebé que se va en su platillito
-    this.scene.tweens.add({
-      targets: this.sprite, scale: 0.1, angle: 360, duration: 700, delay: 300, ease: 'Quad.in',
-      onComplete: () => {
-        this.sprite.setTexture('boss1-baby').setAngle(0);
-        this.shadow.setVisible(false);
-        playSfx(this.scene, 'shrink');
-        this.scene.tweens.add({ targets: this.sprite, scale: 1, duration: 500, ease: 'Back.out' });
-        this.scene.tweens.add({
-          targets: this.sprite, y: this.sprite.y - 120, duration: 900, delay: 600, ease: 'Sine.inOut',
-          onComplete: () => this.scene.tweens.add({ targets: this.sprite, x: this.sprite.x + 900, y: -200, angle: -15, duration: 1400, ease: 'Quad.in' }),
-        });
-        this.world.onBossDefeated();
-      },
-    });
+    babyExit(this.scene, this.sprite, this.shadow, 'boss1-baby', () => this.world.onBossDefeated());
+  }
+
+  hitTest(x: number, y: number, z: number): boolean {
+    return this.alive && this.state !== 'intro' && Math.abs(x - this.x) < Gloton.HALF_W && Math.abs(y - this.y) < Gloton.HALF_D + 30 && z < Gloton.HEIGHT;
   }
 
   startFight(): void {

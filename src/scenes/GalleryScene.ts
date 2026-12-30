@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { GAME_W } from '../config';
-import { ALIEN_POSES, BOSS1_POSES, HERO_NAMES, HERO_POSES, ROCK_COLORS } from '../art/textures';
+import { ALIEN_POSES, BOSS1_POSES, BOSS2_POSES, HERO_NAMES, HERO_POSES, ROCK_COLORS } from '../art/textures';
 import { bigText } from './ui';
 
-// Galería para revisar los dibujos: ?galeria (héroes), ?galeria=1 (extraterrestres y jefe), ?galeria=2 (nave), ?galeria=3 (héroes de cerca)
+// Galería para revisar los dibujos: ?galeria (héroes), ?galeria=1 (extraterrestres y jefe), ?galeria=2 (nave), ?galeria=3 (héroes de cerca), ?galeria=4 (nivel 2)
 export class GalleryScene extends Phaser.Scene {
   constructor() {
     super('Gallery');
@@ -20,6 +20,16 @@ export class GalleryScene extends Phaser.Scene {
       });
       BOSS1_POSES.forEach((p, i) => this.add.image(120 + i * 225, 580, `boss1-${p}`).setScale(0.5));
       this.add.image(1210, 580, 'boss1-baby').setScale(0.6);
+      return;
+    }
+    if (page === 4) {
+      bigText(this, GAME_W / 2, 26, 'Nivel 2: teletransportador · Medusón Eléctrico', 28);
+      ALIEN_POSES.forEach((p, i) => this.add.image(110 + i * 200, 170, `alient-${p}`).setScale(0.8));
+      BOSS2_POSES.forEach((p, i) => this.add.image(150 + i * 260, 560, `boss2-${p}`).setScale(0.55));
+      this.add.image(1180, 600, 'boss2-baby').setScale(0.6);
+      this.add.image(1180, 330, 'engine').setScale(0.5);
+      this.add.image(1180, 440, 'warn-zap').setScale(0.5);
+      this.add.image(1180, 480, 'warn-tele').setScale(0.5);
       return;
     }
     if (page === 3) {

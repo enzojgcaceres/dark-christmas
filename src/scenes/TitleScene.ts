@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { GAME_H, GAME_W, type Difficulty } from '../config';
 import { bigText, button } from './ui';
+import { LEVELS } from '../levels';
+import { unlockedLevel } from '../progress';
 import { playSfx } from '../audio/sfx';
 
 export class TitleScene extends Phaser.Scene {
@@ -34,11 +36,40 @@ export class TitleScene extends Phaser.Scene {
       this.tweens.add({ targets: e, y: y - 18, duration: 700 + x / 3, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
 
+    // Elegir nivel: los ya ganados quedan abiertos (se guarda en el dispositivo)
+    const open = Math.min(unlockedLevel(), LEVELS.length);
+    let chosen = Phaser.Math.Clamp((this.registry.get('level') as number) ?? open, 1, open);
+    this.registry.set('level', chosen);
+    const chips: Phaser.GameObjects.Container[] = [];
+    const paint = () => chips.forEach((c, i) => {
+      (c.list[0] as Phaser.GameObjects.Graphics).setAlpha(i + 1 === chosen ? 1 : 0.45);
+      c.setScale(i + 1 === chosen ? 1.06 : 0.94);
+    });
+    LEVELS.forEach((lv, i) => {
+      const n = i + 1;
+      const locked = n > open;
+      const label = locked ? `Nivel ${n} 🔒` : `Nivel ${n}: ${lv.name}`;
+      const x = GAME_W / 2 + (i - (LEVELS.length - 1) / 2) * 420;
+      const chip = button(this, x, 215, 400, 56, label, locked ? 0x555a78 : 0x5b3fd6, () => {
+        if (locked) {
+          playSfx(this, 'buzz');
+          return;
+        }
+        playSfx(this, 'click');
+        chosen = n;
+        this.registry.set('level', n);
+        paint();
+      }).setName(`btn-level-${n}`);
+      (chip.list[1] as Phaser.GameObjects.Text).setFontSize(26);
+      chips.push(chip);
+    });
+    paint();
+
     // En iPhone no hay pantalla completa desde Safari: se explica cómo instalarlo
     const nav = navigator as Navigator & { standalone?: boolean };
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (ios && !nav.standalone) {
-      bigText(this, GAME_W / 2, 195, 'Pantalla completa: tocá Compartir → «Agregar a inicio»', 24, '#ffffff').setName('ios-hint');
+      bigText(this, GAME_W / 2, 706, 'Pantalla completa: tocá Compartir → «Agregar a inicio»', 18, '#ffffff').setName('ios-hint');
     }
 
     bigText(this, GAME_W / 2, 560, '¿Quién juega?', 34);

@@ -769,6 +769,7 @@ export const ALIEN_POSES: AlienPose[] = ['idle', 'walk', 'windup', 'bonk', 'hurt
 export const ALIEN_W = 230;
 export const ALIEN_H = 230;
 const ALIEN_SKIN = 0x7fd94a;
+const ALIEN_TELE_SKIN = 0x4fc8ff; // el teletransportador es celeste
 const ALIEN_ARMOR = 0x3a2763;
 const ALIEN_NEON = 0xff3fd0;
 
@@ -894,7 +895,7 @@ function baton(c: C, from: P, to: P, charged: boolean): void {
   }
 }
 
-function drawAlien(c: C, pose: AlienPose): void {
+function drawAlien(c: C, pose: AlienPose, skin = ALIEN_SKIN): void {
   const cx = 110;
   const feet = ALIEN_H - 8;
   const hy = 92;
@@ -902,10 +903,10 @@ function drawAlien(c: C, pose: AlienPose): void {
   // Piernas finitas con botas de armadura
   c.save();
   c.filter = 'brightness(0.78)';
-  limb(c, [cx - 10, feet - 52], [cx - 12 - w, feet - 6], 8, 7, ALIEN_SKIN);
+  limb(c, [cx - 10, feet - 52], [cx - 12 - w, feet - 6], 8, 7, skin);
   solid(c, [() => c.roundRect(cx - 26 - w, feet - 14, 30, 14, [6, 10, 3, 3])], css(ALIEN_ARMOR, 1.1), 2);
   c.restore();
-  limb(c, [cx + 12, feet - 52], [cx + 14 + w, feet - 6], 8, 7, ALIEN_SKIN);
+  limb(c, [cx + 12, feet - 52], [cx + 14 + w, feet - 6], 8, 7, skin);
   solid(c, [() => c.roundRect(cx + 4 + w, feet - 14, 30, 14, [6, 10, 3, 3])], css(ALIEN_ARMOR, 1.1), 2);
 
   // Brazo de atrás
@@ -925,8 +926,8 @@ function drawAlien(c: C, pose: AlienPose): void {
   }
   c.save();
   c.filter = 'brightness(0.78)';
-  limb(c, sh, backHand, 7, 6, ALIEN_SKIN);
-  solid(c, [circ(c, backHand[0], backHand[1], 7)], css(ALIEN_SKIN, 0.9), 2);
+  limb(c, sh, backHand, 7, 6, skin);
+  solid(c, [circ(c, backHand[0], backHand[1], 7)], css(skin, 0.9), 2);
   c.restore();
 
   // Cuerpo con armadura y luces neón
@@ -946,14 +947,14 @@ function drawAlien(c: C, pose: AlienPose): void {
     c.fill();
   });
 
-  alienHead(c, cx + 2, hy, pose);
+  alienHead(c, cx + 2, hy, pose, skin);
 
   // Brazo de adelante (con bastón eléctrico)
-  limb(c, shF, frontHand, 7, 6, ALIEN_SKIN);
+  limb(c, shF, frontHand, 7, 6, skin);
   if (pose === 'windup') baton(c, frontHand, [frontHand[0] - 10, frontHand[1] - 46], true);
   else if (pose === 'bonk') baton(c, frontHand, [frontHand[0] + 44, frontHand[1] + 10], true);
   else if (pose !== 'carry' && pose !== 'hurt') baton(c, frontHand, [frontHand[0] + 6, frontHand[1] + 36], false);
-  solid(c, [circ(c, frontHand[0], frontHand[1], 8)], css(ALIEN_SKIN, 1.05), 2);
+  solid(c, [circ(c, frontHand[0], frontHand[1], 8)], css(skin, 1.05), 2);
 }
 
 // Extraterrestre en platillo volador (viene volando alto)
@@ -1603,6 +1604,306 @@ function drawTower(c: C, w: number, h: number, col: number): void {
   c.fill();
 }
 
+// ======================= Jefe 2: Medusón Eléctrico =======================
+
+export type MedusaPose = 'idle' | 'angry' | 'zap' | 'dizzy';
+export const BOSS2_POSES: MedusaPose[] = ['idle', 'angry', 'zap', 'dizzy'];
+export const BOSS2_W = 400;
+export const BOSS2_H = 440;
+const MEDUSA = 0xd05cff;
+const ZAP = 0x7ff6ff;
+
+function bolt(c: C, x1: number, y1: number, x2: number, y2: number, seed: number): void {
+  // Rayo en zigzag
+  let s = seed;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const n = 7;
+  c.beginPath();
+  c.moveTo(x1, y1);
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    c.lineTo(x1 + (x2 - x1) * t + (rnd() - 0.5) * 30, y1 + (y2 - y1) * t + (rnd() - 0.5) * 10);
+  }
+  c.lineTo(x2, y2);
+  glow(c, css(ZAP), 14, () => {
+    c.strokeStyle = css(ZAP, 1.2);
+    c.lineWidth = 5;
+    c.stroke();
+  });
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 2;
+  c.stroke();
+}
+
+function drawMedusa(c: C, pose: MedusaPose): void {
+  const cx = 200;
+  const by = 220; // base de la campana
+  const t0 = pose === 'zap' ? 1 : pose === 'angry' ? 0.5 : 0;
+  // Tentáculos ondulados (atrás de la campana)
+  for (let i = 0; i < 7; i++) {
+    const x = cx - 120 + i * 40;
+    const len = 170 + (i % 2) * 30;
+    const sway = (i % 2 ? 1 : -1) * (pose === 'dizzy' ? 26 : 14);
+    c.strokeStyle = OL;
+    c.lineWidth = 16;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x, by - 10);
+    c.bezierCurveTo(x + sway, by + len * 0.35, x - sway, by + len * 0.7, x + sway * 0.5, by + len);
+    c.stroke();
+    const tg = c.createLinearGradient(0, by, 0, by + len);
+    tg.addColorStop(0, css(MEDUSA, 1.1));
+    tg.addColorStop(1, css(MEDUSA, 1.5, 0.6));
+    c.strokeStyle = tg;
+    c.lineWidth = 10;
+    c.stroke();
+    if (t0 > 0) {
+      glow(c, css(ZAP), 10, () => solid(c, [circ(c, x + sway * 0.5, by + len, 7)], css(ZAP, 1.2), 2));
+    }
+  }
+  // Campana translúcida que brilla
+  glow(c, css(MEDUSA, 1, 0.9), 30, () => {
+    const g = c.createRadialGradient(cx - 50, by - 120, 10, cx, by - 60, 190);
+    g.addColorStop(0, css(MEDUSA, 1.6, 0.98));
+    g.addColorStop(0.6, css(MEDUSA, 1, 0.92));
+    g.addColorStop(1, css(MEDUSA, 0.5, 0.92));
+    solid(c, [() => {
+      c.moveTo(cx - 170, by);
+      c.bezierCurveTo(cx - 180, by - 230, cx + 180, by - 230, cx + 170, by);
+      for (let i = 0; i < 8; i++) {
+        const x0 = cx + 170 - i * 42.5;
+        c.quadraticCurveTo(x0 - 21, by + 26, x0 - 42.5, by);
+      }
+      c.closePath();
+    }], g, 5);
+  });
+  // Órganos internos y manchas de luz
+  c.fillStyle = css(MEDUSA, 1.7, 0.45);
+  for (const [x, y, r] of [[-90, -110, 22], [80, -130, 16], [110, -60, 12], [-120, -40, 10]] as const) {
+    c.beginPath();
+    c.arc(cx + x, by + y, r, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = 'rgba(255,255,255,0.35)';
+  c.beginPath();
+  c.ellipse(cx - 70, by - 150, 40, 18, -0.5, 0, TAU);
+  c.fill();
+  // Ojos
+  for (const s of [-1, 1]) {
+    const ex = cx + s * 52;
+    const ey = by - 80;
+    if (pose === 'dizzy') {
+      solid(c, [circ(c, ex, ey, 26)], '#ffffff', 4);
+      c.strokeStyle = OL;
+      c.lineWidth = 4;
+      c.beginPath();
+      for (let a = 0; a < Math.PI * 4; a += 0.35) c.lineTo(ex + Math.cos(a) * (1 + a * 1.6), ey + Math.sin(a) * (1 + a * 1.6));
+      c.stroke();
+      continue;
+    }
+    solid(c, [circ(c, ex, ey, 28)], radial(c, ex, ey, 28, 0xffffff, 1, 0.85), 4);
+    const iris = pose === 'idle' ? 0x4dd2ff : 0xffe14d;
+    glow(c, css(iris), 12, () => solid(c, [circ(c, ex + 6, ey + 3, 14)], radial(c, ex + 6, ey + 3, 14, iris, 1.3, 0.5), 2));
+    c.fillStyle = OL;
+    c.beginPath();
+    c.arc(ex + 7, ey + 4, 6, 0, TAU);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(ex - 2, ey - 6, 5, 0, TAU);
+    c.fill();
+    if (pose !== 'idle') {
+      // Cejas enojadas
+      solid(c, [poly(c, [[ex - 30, ey - 34 - s * 8], [ex + 30, ey - 34 + s * 8], [ex + 28, ey - 24 + s * 8], [ex - 28, ey - 24 - s * 8]])], css(MEDUSA, 0.4), 3);
+    }
+  }
+  // Boca
+  if (pose === 'dizzy') {
+    c.strokeStyle = OL;
+    c.lineWidth = 5;
+    c.beginPath();
+    for (let x = -30; x <= 30; x += 10) c.lineTo(cx + x, by - 30 + (x % 20 === 0 ? 5 : -5));
+    c.stroke();
+  } else {
+    const open = pose === 'zap' ? 26 : 12;
+    solid(c, [() => {
+      c.moveTo(cx - 36, by - 38);
+      c.quadraticCurveTo(cx, by - 30 + open, cx + 36, by - 38);
+      c.quadraticCurveTo(cx, by - 30, cx - 36, by - 38);
+      c.closePath();
+    }], '#3a0a3e', 4);
+    c.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) {
+      const x = cx - 24 + i * 16;
+      c.beginPath();
+      c.moveTo(x, by - 36);
+      c.lineTo(x + 5, by - 26);
+      c.lineTo(x + 10, by - 36);
+      c.fill();
+    }
+  }
+  // Chispas eléctricas
+  if (pose === 'zap') {
+    bolt(c, cx - 170, by - 60, cx - 195, by + 60, 11);
+    bolt(c, cx + 170, by - 60, cx + 195, by + 60, 29);
+    bolt(c, cx - 60, by - 200, cx - 100, by - 236, 5);
+    bolt(c, cx + 60, by - 200, cx + 100, by - 236, 17);
+  } else if (pose === 'angry') {
+    bolt(c, cx - 150, by - 120, cx - 185, by - 150, 3);
+    bolt(c, cx + 150, by - 120, cx + 185, by - 150, 7);
+  }
+}
+
+function drawMedusaBaby(c: C): void {
+  const cx = 110;
+  const sy = 140;
+  glow(c, 'rgba(140,255,210,0.9)', 16, () => {
+    c.fillStyle = 'rgba(140,255,210,0.85)';
+    c.beginPath();
+    c.ellipse(cx, sy + 16, 34, 6, 0, 0, TAU);
+    c.fill();
+  });
+  c.fillStyle = 'rgba(140,220,255,0.25)';
+  c.beginPath();
+  c.ellipse(cx, sy - 20, 48, 50, 0, Math.PI, 0);
+  c.fill();
+  solid(c, [() => {
+    c.moveTo(cx - 30, sy - 20);
+    c.bezierCurveTo(cx - 32, sy - 66, cx + 32, sy - 66, cx + 30, sy - 20);
+    c.closePath();
+  }], radial(c, cx, sy - 40, 32, MEDUSA, 1.5, 0.6), 3);
+  for (const s of [-1, 1]) {
+    solid(c, [circ(c, cx + s * 11, sy - 36, 7)], '#ffffff', 2);
+    c.fillStyle = OL;
+    c.beginPath();
+    c.arc(cx + s * 11 + 2, sy - 35, 3.2, 0, TAU);
+    c.fill();
+  }
+  c.strokeStyle = OL;
+  c.lineWidth = 2.5;
+  c.beginPath();
+  c.arc(cx, sy - 26, 6, 0.3, Math.PI - 0.3);
+  c.stroke();
+  c.strokeStyle = 'rgba(200,240,255,0.85)';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.ellipse(cx, sy - 20, 48, 50, 0, Math.PI, 0);
+  c.stroke();
+  const dg = c.createLinearGradient(cx, sy - 16, cx, sy + 16);
+  dg.addColorStop(0, '#e6ebf5');
+  dg.addColorStop(1, '#3d4560');
+  solid(c, [ell(c, cx, sy, 80, 18)], dg);
+  for (let i = 0; i < 5; i++) glow(c, css(ZAP), 8, () => solid(c, [circ(c, cx - 56 + i * 28, sy + 5, 4)], css(ZAP, 1.2), 1.5));
+}
+
+// ======================= Sala de motores =======================
+
+function drawEngine(c: C, w: number, h: number): void {
+  // Motor gigante de la nave: cilindro con la tobera arriba que larga fuego
+  const cx = w / 2;
+  const body = c.createLinearGradient(0, 0, w, 0);
+  body.addColorStop(0, '#9aa6c4');
+  body.addColorStop(0.45, '#5d6886');
+  body.addColorStop(1, '#262d48');
+  solid(c, [() => c.roundRect(cx - 70, 110, 140, h - 110, [10, 10, 0, 0])], body);
+  for (const y of [150, 210, 270]) {
+    solid(c, [() => c.roundRect(cx - 76, y, 152, 14, 5)], '#3b4362', 2);
+    glow(c, '#ff8a2a', 8, () => {
+      c.fillStyle = '#ffb04a';
+      c.fillRect(cx - 50, y + 5, 100, 4);
+    });
+  }
+  // Tobera
+  const nz = c.createLinearGradient(0, 40, 0, 120);
+  nz.addColorStop(0, '#2b3250');
+  nz.addColorStop(1, '#6b7593');
+  solid(c, [poly(c, [[cx - 95, 40], [cx + 95, 40], [cx + 70, 118], [cx - 70, 118]])], nz);
+  glow(c, '#ffb04a', 30, () => {
+    const g = c.createRadialGradient(cx, 42, 4, cx, 42, 90);
+    g.addColorStop(0, '#fff6c2');
+    g.addColorStop(0.4, '#ff9a2a');
+    g.addColorStop(1, 'rgba(255,80,20,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(cx, 42, 92, 22, 0, 0, TAU);
+    c.fill();
+  });
+  // Tubos a los costados
+  c.strokeStyle = OL;
+  c.lineWidth = 16;
+  c.beginPath();
+  c.moveTo(cx - 70, 240);
+  c.quadraticCurveTo(cx - 100, 240, cx - 100, h);
+  c.moveTo(cx + 70, 200);
+  c.quadraticCurveTo(cx + 104, 200, cx + 104, h);
+  c.stroke();
+  c.strokeStyle = '#7e89a8';
+  c.lineWidth = 10;
+  c.stroke();
+}
+
+function drawGrate(c: C): void {
+  // Piso de rejilla de la sala de motores, con brillo naranja que sube de abajo
+  const s = 128;
+  c.fillStyle = '#2a2230';
+  c.fillRect(0, 0, s, s);
+  const g = c.createRadialGradient(64, 64, 4, 64, 64, 90);
+  g.addColorStop(0, 'rgba(255,120,40,0.35)');
+  g.addColorStop(1, 'rgba(255,120,40,0.05)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, s, s);
+  c.fillStyle = '#4a4258';
+  for (let i = 0; i <= s; i += 16) {
+    c.fillRect(i - 2, 0, 4, s);
+    c.fillRect(0, i - 2, s, 4);
+  }
+  c.strokeStyle = '#17121c';
+  c.lineWidth = 3;
+  c.strokeRect(1.5, 1.5, s - 3, s - 3);
+  c.fillStyle = '#17121c';
+  for (const [x, y] of [[10, 10], [s - 10, 10], [10, s - 10], [s - 10, s - 10]]) {
+    c.beginPath();
+    c.arc(x, y, 4, 0, TAU);
+    c.fill();
+  }
+}
+
+function drawRailOrange(c: C): void {
+  c.fillStyle = '#4b4058';
+  c.fillRect(0, 10, 64, 14);
+  for (let i = -1; i < 5; i++) {
+    c.fillStyle = i % 2 ? '#f2c230' : '#1d1d26';
+    c.beginPath();
+    c.moveTo(i * 16, 24);
+    c.lineTo(i * 16 + 16, 24);
+    c.lineTo(i * 16 + 24, 10);
+    c.lineTo(i * 16 + 8, 10);
+    c.fill();
+  }
+  c.save();
+  c.shadowColor = '#ff8a2a';
+  c.shadowBlur = 8;
+  c.fillStyle = '#ff9a3a';
+  c.fillRect(0, 26, 64, 4);
+  c.restore();
+}
+
+// Círculo de aviso en el piso (teletransporte y latigazos)
+function drawWarnRing(c: C, col: string): void {
+  c.save();
+  c.shadowColor = col;
+  c.shadowBlur = 12;
+  c.strokeStyle = col;
+  c.lineWidth = 6;
+  c.beginPath();
+  c.ellipse(100, 40, 92, 32, 0, 0, TAU);
+  c.stroke();
+  c.globalAlpha = 0.25;
+  c.fillStyle = col;
+  c.fill();
+  c.restore();
+}
+
 // ======================= Generación =======================
 
 function make(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: C) => void): void {
@@ -1621,6 +1922,7 @@ export function generateTextures(scene: Phaser.Scene): void {
   }
   for (const pose of ALIEN_POSES) {
     make(scene, `alien-${pose}`, ALIEN_W, ALIEN_H, (c) => drawAlien(c, pose));
+    make(scene, `alient-${pose}`, ALIEN_W, ALIEN_H, (c) => drawAlien(c, pose, ALIEN_TELE_SKIN));
     make(scene, `ufo-${pose}`, ALIEN_W, ALIEN_H, (c) => drawUfoAlien(c, pose));
   }
   for (const pose of BOSS1_POSES) make(scene, `boss1-${pose}`, BOSS1_W, BOSS1_H, (c) => drawBoss1(c, pose));
@@ -1640,6 +1942,13 @@ export function generateTextures(scene: Phaser.Scene): void {
   make(scene, 'rail', 64, 32, drawRail);
   make(scene, 'tower-a', 110, 300, (c) => drawTower(c, 110, 300, 0x4b5576));
   make(scene, 'tower-b', 90, 220, (c) => drawTower(c, 90, 220, 0x3e466a));
+  for (const pose of BOSS2_POSES) make(scene, `boss2-${pose}`, BOSS2_W, BOSS2_H, (c) => drawMedusa(c, pose));
+  make(scene, 'boss2-baby', 220, 170, drawMedusaBaby);
+  make(scene, 'engine', 240, 380, (c) => drawEngine(c, 240, 380));
+  make(scene, 'grate', 128, 128, drawGrate);
+  make(scene, 'rail-orange', 64, 32, drawRailOrange);
+  make(scene, 'warn-tele', 200, 80, (c) => drawWarnRing(c, '#4fc8ff'));
+  make(scene, 'warn-zap', 200, 80, (c) => drawWarnRing(c, '#ffe14d'));
 
   make(scene, 'shadow', 100, 30, (c) => {
     const g = c.createRadialGradient(50, 15, 2, 50, 15, 50);

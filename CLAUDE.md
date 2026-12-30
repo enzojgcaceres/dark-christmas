@@ -29,6 +29,12 @@
   asteroides en el piso: se agarran y se le tiran (explotan). Los rayos no le hacen nada. Al
   vencerlo se achica y queda como un extraterrestre bebé que se va en su platillito.
   Jefe 1: **Glotón Galáctico** (un ojo; se hace bola y rueda; queda mareado si choca).
+  Jefe 2: **Medusón Eléctrico** (medusa gigante que flota alta: hay que volar para pegarle;
+  marca círculos amarillos, baja y da latigazos; después queda cansado abajo y se le pega desde el piso).
+- **Nivel 2 "La sala de motores":** motores encendidos y piso de rejilla. Llegan
+  **teletransportadores** (celestes): un círculo celeste avisa y aparecen cerca del cañón.
+- **Avance:** al ganar aparece «Siguiente»; el título deja elegir los niveles ganados
+  (se guarda en el dispositivo, `src/progress.ts`). Niveles en `src/levels/`.
 - **Villano final:** **Decimogorgon Beta 3**, simio rojo humanoide de 4 metros, emperador de
   los extraterrestres. Su **presentación es fundamental**.
 - **Estructura:** 4 niveles en distintas partes de la nave/espacio más el final.
@@ -50,7 +56,7 @@
   volumen con degradés, contorno fino, luces neón y fondo espacial oscuro. Se dibuja con
   Canvas 2D en `src/art/textures.ts`.
 - Galería para revisar los dibujos: abrir el juego con `?galeria` (héroes), `?galeria=1`
-  (extraterrestres y jefe), `?galeria=2` (nave) o `?galeria=3` (héroes de cerca).
+  (extraterrestres y jefe), `?galeria=2` (nave), `?galeria=3` (héroes de cerca) o `?galeria=4` (nivel 2).
 - Preparados para reemplazarlos por dibujos propios (cada sprite/sonido detrás de una
   clave única, generado en un solo lugar).
 
@@ -84,7 +90,7 @@
 2c. ✅ Nivel 1 espacial "La cubierta": 5 héroes, extraterrestres, cañón, Glotón Galáctico.
    Pendiente: imágenes de León y Vera para ajustar sus dibujos.
 3. ✅ Elección de héroe (selector "¿Con quién jugás?"). Falta: multijugador local de 2 a 3.
-4. Niveles 2 a 4 con sus jefes.
+4. Niveles 2 a 4 con sus jefes. ✅ Nivel 2 (sala de motores, Medusón Eléctrico). Faltan 3 y 4.
 5. Presentación de Decimogorgon Beta 3 y pelea final con héroes de la máquina.
 6. Pulido, PWA instalable, ZIP para itch.io, README y despliegue en Vercel.
 

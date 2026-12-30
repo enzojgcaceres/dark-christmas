@@ -1,0 +1,18 @@
+// Avance guardado en el dispositivo: hasta qué nivel se desbloqueó.
+const KEY = 'titanes-nivel';
+
+export function unlockedLevel(): number {
+  try {
+    return Math.max(1, Number(localStorage.getItem(KEY)) || 1);
+  } catch {
+    return 1;
+  }
+}
+
+export function unlockLevel(n: number): void {
+  try {
+    if (n > unlockedLevel()) localStorage.setItem(KEY, String(n));
+  } catch {
+    // sin almacenamiento (modo privado): se juega igual
+  }
+}

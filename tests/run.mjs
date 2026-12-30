@@ -383,11 +383,116 @@ try {
   await page.screenshot({ path: `${SHOTS}/14-victoria.png` });
   check('Pantalla de "¡Ganaste el nivel 1!" con premio por tiempo', won);
 
-  const again = await toPage(page, 640 - 190, 530);
+  const hasNext = await page.evaluate(() => !!UI().children.getByName('btn-next'));
+  check('Al ganar el nivel 1 aparece "Siguiente"', hasNext);
+  const again = await toPage(page, 640 - 250, 530);
   await page.mouse.click(again.x, again.y);
   await wait(900);
   const re = await page.evaluate(() => ({ phase: L().phase, rocks: L().rocks.length, stars: window.__game.registry.get('stars') }));
   check('Botón "Otra vez" reinicia el nivel con el mismo héroe', re.phase === 'build' && re.rocks === 0 && re.stars === 0 && (await page.evaluate(() => L().hero.key)) === 'akira');
+
+  // ================= Nivel 2: La sala de motores =================
+  await page.evaluate(() => {
+    L().rocks = Array(19).fill(0);
+    L().updateCannon();
+    L().aliens.forEach((g) => g.active && g.explode());
+  });
+  await page.evaluate(() => {
+    // Atajo: ganar el nivel 1 de una
+    L().phase = 'won';
+    L().registry.set('level', 2);
+    L().scene.stop('UI');
+    L().scene.restart();
+  });
+  await wait(1200);
+  const l2 = await page.evaluate(() => ({ b: UI().bannerText, theme: L().level.theme, key: L().hero.key }));
+  await page.screenshot({ path: `${SHOTS}/15-nivel2.png` });
+  check('Nivel 2: La sala de motores', l2.b === 'Nivel 2: La sala de motores' && l2.theme === 'engines' && l2.key === 'akira', JSON.stringify(l2));
+  await page.evaluate(() => { L().spawnT = 999; Object.assign(L().hero, { x: 400, y: 640, invuln: 99 }); L().spawnTeleporter(1000, 600); });
+  await wait(400);
+  const ring = await page.evaluate(() => L().aliens.length === 0 && L().children.list.some((o) => o.texture?.key === 'warn-tele'));
+  await page.screenshot({ path: `${SHOTS}/16-teletransporte-aviso.png` });
+  const tele = await waitFor(page, () => L().aliens.some((g) => g.kind === 'tele' && g.active), 3000);
+  await wait(500);
+  await page.screenshot({ path: `${SHOTS}/17-teletransportador.png` });
+  check('Teletransportador: primero el círculo de aviso, después aparece cerca del cañón', ring && tele);
+  const teleMoves = await page.evaluate(async () => {
+    const g = L().aliens.find((g) => g.kind === 'tele');
+    const x0 = g.x;
+    await new Promise((r) => setTimeout(r, 800));
+    return g.x < x0;
+  });
+  check('El teletransportador camina hacia la compuerta', teleMoves);
+
+  // Medusón Eléctrico
+  await page.evaluate(() => {
+    L().aliens.forEach((g) => g.active && g.explode());
+    L().rocks = Array(19).fill(0);
+    L().updateCannon();
+    Object.assign(L().hero, { x: 560, y: 500, invuln: 99 });
+  });
+  await page.keyboard.press('KeyZ');
+  await waitFor(page, () => UI().bannerText.includes('MEDUSÓN'), 15000);
+  await wait(400);
+  await page.screenshot({ path: `${SHOTS}/18-medusa-presentacion.png` });
+  const mb = await page.evaluate(() => UI().bannerText);
+  check('Aparece el Medusón Eléctrico', mb.includes('MEDUSÓN'), mb);
+  await waitFor(page, () => L().phase === 'boss', 5000);
+  await waitFor(page, () => L().boss.state === 'float' && L().boss.z > 80, 4000);
+  const throwMedusa = async (fly) => {
+    await page.evaluate((fly) => {
+      const b = L().boss;
+      L().hero.carrying = 1;
+      const side = b.x > 700 ? -1 : 1;
+      Object.assign(L().hero, { x: b.x + side * 330, y: b.y, facing: -side, flyLevel: fly, z: fly ? 120 : 0, fuel: 1, dizzyT: 0, invuln: 99 });
+      b.t = 99; // que no ataque mientras se prueba
+    }, fly);
+    await wait(150);
+    await page.keyboard.press('KeyZ');
+    await wait(700);
+    return page.evaluate(() => L().boss.hp);
+  };
+  const mh0 = await page.evaluate(() => L().boss.hp);
+  const mh1 = await throwMedusa(0);
+  check('Medusón: desde el piso el asteroide pasa por abajo', mh1 === mh0);
+  const mh2 = await throwMedusa(1);
+  await page.screenshot({ path: `${SHOTS}/19-medusa-volando.png` });
+  check('Medusón: volando, el asteroide le saca vida', mh2 === mh0 - 1, `vida ${mh0} → ${mh2}`);
+  // Latigazo: marca círculos, baja y marea al que está en el piso
+  await page.evaluate(() => {
+    Object.assign(L().hero, { flyLevel: 0, z: 0, invuln: 0, dizzyT: 0, carrying: -1 });
+    L().boss.t = 0;
+  });
+  const marked = await waitFor(page, () => L().boss.state === 'telegraph' && L().boss.marks.length > 0, 3000);
+  await wait(300);
+  await page.screenshot({ path: `${SHOTS}/20-medusa-aviso.png` });
+  check('Medusón: marca círculos en el piso antes del latigazo', marked);
+  await waitFor(page, () => L().boss.state === 'zap', 3000);
+  await wait(100);
+  await page.screenshot({ path: `${SHOTS}/21-medusa-latigazo.png` });
+  const zapped = await waitFor(page, () => L().hero.dizzyT > 0, 1000);
+  check('Medusón: el latigazo marea al héroe que no se movió', zapped);
+  const rest = await waitFor(page, () => L().boss.state === 'rest', 2000);
+  await page.evaluate(() => { L().boss.t = 99; });
+  const mh3 = await (async () => { await wait(1400); return throwMedusa(0); })();
+  check('Medusón: cansado abajo, se le pega desde el piso', rest && mh3 === mh2 - 1, `vida ${mh2} → ${mh3}`);
+  await page.evaluate(() => { L().boss.hp = 1; });
+  await throwMedusa(0);
+  const baby2 = await waitFor(page, () => L().boss.state === 'baby', 3000);
+  await wait(1300);
+  await page.screenshot({ path: `${SHOTS}/22-medusa-bebe.png` });
+  check('Al vencerlo, el Medusón queda como un bebé en su platillito', baby2 && (await page.evaluate(() => L().boss.sprite.texture.key)) === 'boss2-baby');
+  const won2 = await waitFor(page, () => UI().victoryShown, 5000);
+  await wait(400);
+  await page.screenshot({ path: `${SHOTS}/23-victoria-nivel2.png` });
+  const v2 = await page.evaluate(() => ({ next: !!UI().children.getByName('btn-next'), saved: localStorage.getItem('titanes-nivel') }));
+  check('Ganaste el nivel 2 (sin "Siguiente" hasta que haya nivel 3) y queda guardado', won2 && !v2.next && v2.saved === '2', JSON.stringify(v2));
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => window.__game?.scene?.isActive('Title'));
+  await wait(500);
+  await page.screenshot({ path: `${SHOTS}/24-titulo-niveles.png` });
+  const chips = await page.evaluate(() => ({ lvl: window.__game.registry.get('level'), two: !!window.__game.scene.getScene('Title').children.getByName('btn-level-2') }));
+  check('El título deja elegir el nivel 2 ya ganado', chips.two && chips.lvl === 2, JSON.stringify(chips));
   check('Sin errores en la consola (PC)', errors.length === 0, errors.join(' | '));
   await page.close();
 
